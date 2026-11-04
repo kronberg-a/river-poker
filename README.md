@@ -1,0 +1,71 @@
+# River Poker
+
+A universal Expo React Native + TypeScript poker app for web, Android and iOS. Warm ivory, forest green and amber. No accounts, backend, real money or paid AI calls.
+
+## Play
+
+Choose Texas Hold’em (no limit), Omaha (pot limit), Five-Card Draw (no limit), Seven-Card Stud (fixed limit), or H.O.R.S.E. The latter rotates through limit Hold’em, Omaha eight-or-better, Razz, Stud and Stud eight-or-better every eight hands.
+
+Set 1–5 bots, Easy/Medium/Hard and 500/1,000/2,500 starting chips. Enable carrying stacks or start fresh each hand. When carrying stacks, a busted human or fewer than two funded seats resets all stacks. Empty bot seats otherwise sit out. Bots use sampled hands and visible information, not private opponent cards; these are practice opponents, not professionally calibrated poker solvers.
+
+Complete rules and documented table conventions are in the Rulebook, with PokerStars references. Statistics track completed hands only: hands, pot-win rate, net chips, variant/difficulty breakdowns and recent results. Split-pot receipts count as wins; uncalled bet refunds do not. The most recent 10,000 hands are saved in local device/browser storage. Reloading abandons the current hand, but retains completed-hand stats. No cross-device sync.
+
+## Beginner setup
+
+Install Node.js LTS and Git. Open this folder in Codex. In the terminal:
+
+```sh
+npm ci
+npm start
+```
+
+Press `w` for the browser. For a phone, install the matching Expo Go version and scan the terminal QR code on the same Wi-Fi. This project uses Expo SDK 58; if the store Expo Go is not compatible, use an EAS preview build below. `npx expo start --tunnel` is an alternative when LAN discovery fails.
+
+## Checks and web build
+
+```sh
+npm run typecheck
+npm test
+npx expo-doctor
+npm run build
+```
+
+The engine tests require Node 22.18+ (Node 24 LTS recommended). They cover hand rankings, Omaha's exactly-two/exactly-three rule, ace-to-five lows, heads-up order, pot-limit and short-all-in rules, side pots, refunds, chip conservation, six-player draw recycling and the complete HORSE rotation. `dist/` is the static web release. Sites deployment identity is in `.openai/hosting.json`.
+
+## Install on a Pixel (Android APK)
+
+An Expo developer account is needed to create native cloud builds; players do not need accounts.
+
+```sh
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest build --platform android --profile preview
+```
+
+The first `init` links your own Expo project and records its project ID in app.json. Accept Android signing-key generation for this app when prompted. Open the returned build URL on your Pixel, download the APK, and allow installation from that browser when Android asks. The preview profile builds a standalone APK; it does not need a running development server. Do not share signing credentials or passwords in chat.
+
+## iOS
+
+```sh
+npx eas-cli@latest build --platform ios --profile ios-simulator
+```
+
+This creates a simulator build; running it requires a Mac with an iOS simulator. For a physical iPhone internal build, use `--platform ios --profile preview`; a paid Apple Developer membership and device registration/signing setup are required. For store distribution use the `production` profile, then complete Apple/Google store accounts, metadata and review. This repository does not claim to have submitted to either store.
+
+Official references: https://docs.expo.dev/build/setup/ • https://docs.expo.dev/build-reference/apk/ • https://docs.expo.dev/build/internal-distribution/ • https://docs.expo.dev/deploy/web/
+
+## Manual acceptance test
+
+1. Open the web URL on your Pixel in Chrome. Check navigation, readable cards and no horizontal scrolling.
+2. Start each of the five formats. Try Check/Call, Fold and Raise; an invalid amount must show a helpful error. Omaha's Max action must obey pot limit.
+3. In Draw, tap cards then Draw, or use Stand pat. In Stud, exposed cards are visible and private opponent cards are hidden until showdown.
+4. Complete a hand, check chips and table notes, then deal again. Test carry stacks both on and off.
+5. Check Statistics; reload and confirm completed-hand stats remain. Browser and native stats are separate.
+6. Read each Rulebook page and the high-hand rankings. H.O.R.S.E. changes games after eight hands per phase.
+7. Try 1 and 5 bots, and all three difficulties. Repeat the same checks in the installed APK. Physical-device native testing has not yet been performed by the authoring agent.
+
+## Work with Codex and GitHub
+
+Keep each change small. Describe the intended behavior, ask Codex to implement it, then run the checks and play it on your Pixel. Example: “Add an optional sound toggle. Keep it off initially, save the preference locally, and verify it works on web and Android.” Commit working milestones. CI runs type checking, engine tests and a web export on pushes and pull requests.
+
+No Supabase is needed because this version has no accounts, shared records or online multiplayer.

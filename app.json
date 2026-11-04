@@ -1,25 +1,30 @@
 {
   "expo": {
-    "name": "expo-seed",
-    "slug": "expo-seed",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
+    "icon": "./assets/river-icon.png",
+    "web": {
+      "themeColor": "#244D3C",
+      "output": "single",
+      "favicon": "./assets/river-icon.png",
+      "shortName": "River",
+      "name": "River Poker",
+      "backgroundColor": "#F6F4EF",
+      "bundler": "metro"
     },
+    "name": "River Poker",
+    "userInterfaceStyle": "light",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#244D3C",
+        "foregroundImage": "./assets/river-icon.png"
       },
-      "predictiveBackGestureEnabled": false
+      "package": "com.riverclub.poker"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "version": "1.0.0",
+    "ios": {
+      "bundleIdentifier": "com.riverclub.poker",
+      "supportsTablet": true
+    },
+    "orientation": "default",
+    "slug": "river-poker"
   }
 }
