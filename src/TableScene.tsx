@@ -1,0 +1,88 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {AccessibilityInfo,Animated,Easing,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {cardText,type Card,type Game,type Player} from './engine';
+
+const PEOPLE=[
+ {skin:'#C58E65',hair:'#30251F',shirt:'#D4C5A5',long:false},
+ {skin:'#754A37',hair:'#201D1B',shirt:'#B87A45',long:false},
+ {skin:'#E3B99B',hair:'#6B3F29',shirt:'#8B9C91',long:true},
+ {skin:'#B47C53',hair:'#B79961',shirt:'#E0D7BE',long:false},
+ {skin:'#97644B',hair:'#35281F',shirt:'#A66B56',long:true},
+ {skin:'#EFD0B4',hair:'#97958B',shirt:'#687F72',long:false},
+];
+
+function useReducedMotion(){
+ const [reduced,setReduced]=useState(true);
+ useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduced(v)});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);return()=>{live=false;sub.remove()}},[]);
+ return reduced;
+}
+
+/** Layered vector-like figures: all movement stays on transform/opacity. */
+function Person({id,active,folded,gesture,scale=1,reduced}:{id:number,active:boolean,folded:boolean,gesture:string,scale?:number,reduced:boolean}){
+ const look=PEOPLE[id%PEOPLE.length],head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{head.setValue(0);if(reduced)return;const loop=Animated.loop(Animated.sequence([Animated.delay(350+id*190),Animated.timing(head,{toValue:1,duration:active?650:1700,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:active?650:1800,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]));loop.start();return()=>loop.stop()},[active,reduced,id,head]);
+ useEffect(()=>{hand.setValue(0);if(reduced)return;const motion=Animated.sequence([Animated.timing(hand,{toValue:1,duration:330,easing:Easing.out(Easing.cubic),useNativeDriver:Platform.OS!=='web'}),Animated.delay(150),Animated.timing(hand,{toValue:0,duration:500,easing:Easing.inOut(Easing.quad),useNativeDriver:Platform.OS!=='web'})]);motion.start();return()=>motion.stop()},[gesture,reduced,hand]);
+ return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:84*scale,height:88*scale,opacity:folded?.8:1}}><View style={{width:84,height:88,position:'absolute',left:(84*scale-84)/2,top:(88*scale-88)/2,transform:[{scale}]}}>
+ <View style={[a.chair,{backgroundColor:'#283731'}]}/>
+ {look.long&&<View style={{position:'absolute',left:27,top:12,width:28,height:42,borderRadius:15,backgroundColor:look.hair}}/>}
+ <View style={[a.torso,{backgroundColor:look.shirt}]}/>
+ <View style={[a.neck,{backgroundColor:look.skin}]}/>
+ <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:head.interpolate({inputRange:[0,1],outputRange:folded?['8deg','11deg']:active?['-5deg','6deg']:['-2deg','2deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,active?2:1]})}]}}>
+ <View style={[a.face,{backgroundColor:look.skin}]}/><View style={[a.nose,{backgroundColor:look.skin}]}/><View style={[a.ear,{backgroundColor:look.skin}]}/><View style={[a.hair,{backgroundColor:look.hair,borderBottomRightRadius:look.long?4:14}]}/><View style={{position:'absolute',left:8,top:10,width:8,height:19,borderRadius:4,backgroundColor:look.hair}}/><View style={a.eye}/>
+ </Animated.View>
+ <View style={[a.upperArm,{backgroundColor:look.shirt}]}/>
+ <Animated.View style={{position:'absolute',left:46,top:48,width:13,height:36,transform:[{rotate:hand.interpolate({inputRange:[0,1],outputRange:['-45deg','-12deg']})},{translateY:hand.interpolate({inputRange:[0,1],outputRange:[0,8]})},{translateX:hand.interpolate({inputRange:[0,1],outputRange:[0,7]})}]}}><View style={{width:12,height:29,borderRadius:7,backgroundColor:look.skin}}/><View style={{width:15,height:12,borderRadius:6,backgroundColor:look.skin,position:'absolute',bottom:0,left:-1}}/></Animated.View>
+ <View style={{position:'absolute',left:23,top:58,width:12,height:27,borderRadius:7,backgroundColor:look.skin,transform:[{rotate:'24deg'}]}}/><View style={{position:'absolute',left:30,top:76,width:17,height:10,borderRadius:6,backgroundColor:look.skin}}/>
+ </View></View>;
+}
+
+const DENOMS=[{value:1000,color:'#303B39'},{value:100,color:'#314D47'},{value:25,color:'#A2674B'},{value:5,color:'#B14D41'},{value:1,color:'#C4BA9E'}];
+export function ChipPile({amount,small=false}:{amount:number,small?:boolean}){
+ let left=Math.max(0,Math.floor(amount));const piles=DENOMS.map(d=>{const count=Math.floor(left/d.value);left%=d.value;return{...d,count}}).filter(d=>d.count);
+ const size=small?15:22;
+ return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{flexDirection:'row',alignItems:'flex-end',gap:small?2:4,minHeight:small?16:25}}>{piles.slice(0,small?3:5).map(d=><View key={d.value} style={{width:size,height:(small?12:15)+Math.min(d.count,5)*3,alignItems:'center'}}>{Array.from({length:Math.min(d.count,5)},(_,i)=><View key={i} style={{position:'absolute',bottom:i*3,width:size,height:small?8:11,borderRadius:size/2,backgroundColor:d.color,borderWidth:1,borderColor:'#D8D0B9',boxShadow:'0 1px 1px #00000050'}}><View style={{position:'absolute',left:'40%',top:0,width:small?3:4,height:small?6:9,backgroundColor:'#EEE5CB',opacity:.75}}/></View>)}<View style={{position:'absolute',bottom:(Math.min(d.count,5)-1)*3,width:size,height:small?8:11,borderRadius:size/2,borderWidth:1,borderColor:'#E2D4AE',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:small?4:6,color:'#FFF8E1',fontWeight:'800'}}>{d.value>=1000?'1K':d.value}</Text></View></View>)}</View>;
+}
+
+function MiniCard({card,hidden=false,scale=1}:{card:Card,hidden?:boolean,scale?:number}){return <View accessibilityLabel={hidden?'Private card':cardText(card)} style={{width:21*scale,height:29*scale,backgroundColor:hidden?'#D3C5A8':'#FFFCED',borderWidth:1,borderColor:hidden?'#EBE0C6':'#CEC5AB',borderRadius:3,alignItems:'center',justifyContent:'center',transform:[{rotate:'-4deg'}]}}><Text style={{color:hidden?'#557565':['♥','♦'].includes(card.suit)?'#AF4D42':'#283D32',fontSize:10*scale,fontWeight:'800'}}>{hidden?'✳':cardText(card)}</Text></View>}
+
+const positions=(n:number)=>{
+ if(n===1)return[{x:50,y:3}];
+ if(n===2)return[{x:24,y:7},{x:76,y:7}];
+ if(n===3)return[{x:17,y:30},{x:50,y:2},{x:83,y:30}];
+ if(n===4)return[{x:15,y:45},{x:28,y:3},{x:72,y:3},{x:85,y:45}];
+ return[{x:14,y:43},{x:22,y:2},{x:50,y:0},{x:78,y:2},{x:86,y:43}];
+};
+
+function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,large}:{player:Player,active:boolean,dealer:boolean,done:boolean,x:number,y:number,sceneWidth:number,sceneHeight:number,reduced:boolean,bb:boolean,large:boolean}){
+ const fly=useRef(new Animated.Value(1)).current;const prev=useRef(player.bet);const [flying,setFlying]=useState(0);
+ useEffect(()=>{const delta=player.bet-prev.current;prev.current=player.bet;if(delta<=0||reduced)return;setFlying(delta);fly.setValue(0);const movement=Animated.timing(fly,{toValue:1,duration:650,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'});movement.start(({finished})=>{if(finished)setFlying(0)});return()=>movement.stop()},[player.bet,reduced,fly]);
+ const width=large?134:91,scale=large?.95:.65;
+ const show=done&&!player.folded,exposed=player.exposed;
+ return <View style={{position:'absolute',left:`${x}%`,top:`${y}%`,width,marginLeft:-width/2,alignItems:'center',zIndex:5}}>
+ <View style={[t.avatarGlow,active&&{borderColor:'#EAC26A',backgroundColor:'#E2C98922'},large&&{width:86,height:86}]}><Person id={player.id} active={active} folded={player.folded} gesture={`${player.bet}:${player.folded}:${player.cards.length}`} scale={scale} reduced={reduced}/></View>
+ <View style={[t.nameplate,active&&{borderColor:'#E9C574'},large&&{paddingHorizontal:12}]}><Text numberOfLines={1} style={[t.seatName,large&&{fontSize:13}]}>{player.name}{dealer?'  D':''}</Text><Text accessibilityLabel={`${player.name} has ${player.stack} chips`} style={[t.chipAmount,large&&{fontSize:15}]}>{player.stack.toLocaleString()}<Text style={{fontSize:8,color:'#BFCBBE'}}> chips</Text></Text>{bb&&<Text style={t.bb}>{Number((player.stack/20).toFixed(1))} BB</Text>}</View>
+ <View style={{alignItems:'center',marginTop:3}}><ChipPile amount={player.stack} small={!large}/></View>
+ <View style={{flexDirection:'row',justifyContent:'center',gap:2,flexWrap:'wrap',maxWidth:large?145:94,marginTop:3}}>{!player.folded&&player.cards.map((c,i)=><MiniCard key={i} card={c} hidden={!show&&!exposed.includes(i)} scale={large?1:.7}/>)}</View>
+ {player.folded?<Text style={t.folded}>FOLDED</Text>:player.allIn?<Text style={t.betAmount}>ALL IN</Text>:player.bet>0?<View style={{flexDirection:'row',alignItems:'center',gap:3,marginTop:2}}><ChipPile amount={player.bet} small/><Text accessibilityLabel={`${player.name} bet ${player.bet} chips`} style={t.betAmount}>{player.bet.toLocaleString()}</Text></View>:null}
+ {flying>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:large?110:85,opacity:fly.interpolate({inputRange:[0,.15,.8,1],outputRange:[0,1,1,0]}),transform:[{translateX:fly.interpolate({inputRange:[0,1],outputRange:[0,(50-x)*sceneWidth/100]})},{translateY:fly.interpolate({inputRange:[0,1],outputRange:[0,(50-y)*sceneHeight/100-65]})}]}}><ChipPile amount={flying} small/><Text style={t.betAmount}>{flying.toLocaleString()}</Text></Animated.View>}
+ </View>;
+}
+
+export default function TableScene({game,bb}:{game:Game,bb:boolean}){
+ const {width,height}=useWindowDimensions(),large=width>=760,reduced=useReducedMotion();
+ const sceneWidth=Math.min(large?980:width-28,1120),sceneHeight=large?540:Math.min(450,Math.max(370,height*.49));
+ const places=positions(game.players.length-1),you=game.players[0],done=!!game.result;
+ return <View style={[t.room,{height:sceneHeight,width:'100%'}]}>
+ <View pointerEvents="none" style={[t.floorLine,{left:'10%',transform:[{rotate:'-22deg'}]}]}/><View pointerEvents="none" style={[t.floorLine,{right:'10%',transform:[{rotate:'22deg'}]}]}/>
+ <View style={[t.rail,{left:large?'9%':'4%',right:large?'9%':'4%',top:'19%',bottom:'12%',borderRadius:large?220:145,borderWidth:large?16:11}]}><View style={[t.felt,{borderRadius:large?200:130}]}><View style={t.innerLine}/><Text style={t.feltBrand}>RIVER  ♠  CLUB</Text></View></View>
+ {game.players.slice(1).map((p,i)=><Seat key={p.id} player={p} active={game.turn===p.id&&!done} dealer={game.dealer===p.id} done={done} {...places[i]} sceneWidth={sceneWidth} sceneHeight={sceneHeight} reduced={reduced} bb={bb} large={large}/>)}
+ <View style={[t.community,{top:large?'43%':'49%',left:large?'28%':'21%',right:large?'28%':'21%'}]}><View style={{flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}><ChipPile amount={game.pot} small={!large}/><View><Text style={t.potLabel}>{done?'POT AWARDED':'IN THE POT'}</Text><Text accessibilityLabel={`Pot ${game.pot} chips`} style={[t.potAmount,large&&{fontSize:27}]}>{game.pot.toLocaleString()} <Text style={{fontSize:10}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((game.pot/20).toFixed(1))} BB</Text>}</View></View><View style={{flexDirection:'row',gap:large?6:4,marginTop:9,justifyContent:'center'}}>{game.board.length?game.board.map((c,i)=><MiniCard key={i} card={c} scale={large?1.8:1.2}/>):<Text style={t.awaiting}>{['stud','razz','stud8'].includes(game.gameType)?'Seven cards. Your best five.':game.gameType==='draw'?'Read the table. Make your draw.':'The next card changes everything.'}</Text>}</View></View>
+ <View style={[t.youSeat,{bottom:large?4:0}]}><Person id={0} active={game.turn===0&&!done} folded={you.folded} gesture={`${you.bet}:${you.folded}:${game.handNumber}`} scale={large?.9:.62} reduced={reduced}/><View style={[t.youLabel,game.turn===0&&!done&&{borderColor:'#EAC26A'}]}><View><Text style={t.seatName}>YOU{game.dealer===0?'  ·  D':''}</Text><Text accessibilityLabel={`You have ${you.stack} chips`} style={t.chipAmount}>{you.stack.toLocaleString()} <Text style={{fontSize:9}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((you.stack/20).toFixed(1))} BB</Text>}</View><ChipPile amount={you.stack}/></View>{you.bet>0&&!done&&<Text style={t.yourBet}>Your bet  {you.bet.toLocaleString()} chips</Text>}</View>
+ <View style={t.motionControl}><Text style={{fontSize:8,color:'#84988D'}}>{reduced?'REDUCED MOTION':'LIVE TABLE'}</Text><View style={{width:4,height:4,borderRadius:3,backgroundColor:'#9BB995'}}/></View>
+ </View>;
+}
+
+const a=StyleSheet.create({chair:{position:'absolute',left:16,top:35,width:51,height:48,borderRadius:21,borderWidth:2,borderColor:'#465149'},torso:{position:'absolute',left:23,top:40,width:36,height:42,borderTopLeftRadius:18,borderTopRightRadius:16,borderBottomLeftRadius:6,borderBottomRightRadius:6},neck:{position:'absolute',left:36,top:32,width:13,height:18,borderRadius:5},face:{position:'absolute',left:10,top:5,width:25,height:31,borderTopLeftRadius:14,borderTopRightRadius:12,borderBottomLeftRadius:13,borderBottomRightRadius:10},nose:{position:'absolute',left:30,top:19,width:9,height:8,borderRadius:3,transform:[{rotate:'15deg'}]},ear:{position:'absolute',left:8,top:20,width:7,height:10,borderRadius:5},hair:{position:'absolute',left:8,top:2,width:28,height:17,borderTopLeftRadius:16,borderTopRightRadius:14,borderBottomLeftRadius:4},eye:{position:'absolute',left:29,top:17,width:2.5,height:2.5,borderRadius:2,backgroundColor:'#30271E'},upperArm:{position:'absolute',left:45,top:44,width:15,height:27,borderRadius:9,transform:[{rotate:'-35deg'}]}});
+const t=StyleSheet.create({room:{backgroundColor:'#1B2B26',borderRadius:24,overflow:'hidden',borderWidth:1,borderColor:'#34463C',maxWidth:980,alignSelf:'center'},floorLine:{position:'absolute',top:-50,width:1,height:800,backgroundColor:'#516448',opacity:.1},rail:{position:'absolute',borderColor:'#71614C',backgroundColor:'#29382E',boxShadow:'0 10px 15px #00000055'},felt:{position:'absolute',inset:0,backgroundColor:'#315B46',borderWidth:2,borderColor:'#D6BD7C66',overflow:'hidden'},innerLine:{position:'absolute',inset:13,borderWidth:1,borderColor:'#B5C39333',borderRadius:180},feltBrand:{position:'absolute',top:'25%',width:'100%',textAlign:'center',fontSize:8,color:'#B6C29D',letterSpacing:3,fontWeight:'700',opacity:.65},avatarGlow:{width:62,height:60,justifyContent:'center',alignItems:'center',borderWidth:1.5,borderColor:'transparent',borderRadius:44},nameplate:{paddingHorizontal:7,paddingVertical:4,backgroundColor:'#172A23',borderWidth:1,borderColor:'#597261',borderRadius:8,minWidth:75,alignItems:'center'},seatName:{fontSize:10,color:'#F0E6CC',fontWeight:'700'},chipAmount:{fontSize:12,color:'#F6D887',fontWeight:'800',marginTop:1},bb:{fontSize:9,color:'#BECDBA',textAlign:'center'},betAmount:{fontSize:10,color:'#FFE3A0',fontWeight:'800'},folded:{fontSize:8,color:'#ADBAAC',marginTop:4,letterSpacing:1},community:{position:'absolute',zIndex:2,alignItems:'center'},potLabel:{fontSize:7,letterSpacing:1.4,fontWeight:'700',color:'#C4D3BC'},potAmount:{fontSize:20,color:'#FFE0A0',fontWeight:'800'},awaiting:{fontSize:8,textAlign:'center',color:'#C0CCB3',maxWidth:130,lineHeight:13},youSeat:{position:'absolute',left:'50%',width:170,marginLeft:-85,alignItems:'center',zIndex:6},youLabel:{backgroundColor:'#182A23',borderWidth:1,borderColor:'#69836B',borderRadius:10,paddingHorizontal:12,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:12,marginTop:-13},yourBet:{fontSize:9,fontWeight:'600',color:'#EED49A',marginTop:3},motionControl:{position:'absolute',left:11,bottom:10,flexDirection:'row',alignItems:'center',gap:4}});
+
+
