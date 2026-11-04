@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,Easing,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import YourCards from './YourCards';
 import {cardText,type Card,type Game,type Player} from './engine';
 
 const PEOPLE=[
@@ -100,7 +101,7 @@ function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,l
  </View>;
 }
 
-export default function TableScene({game,bb}:{game:Game,bb:boolean}){
+export default function TableScene({game,bb,discards,onDiscards,canDraw}:{game:Game,bb:boolean,discards:number[],onDiscards:(cards:number[])=>void,canDraw:boolean}){
  const {width,height}=useWindowDimensions(),large=width>=760,reduced=useReducedMotion();
  const sceneWidth=Math.min(large?980:width-28,1120),sceneHeight=large?540:Math.min(450,Math.max(370,height*.49));
  const places=positions(game.players.length-1),you=game.players[0],done=!!game.result;
@@ -109,7 +110,10 @@ export default function TableScene({game,bb}:{game:Game,bb:boolean}){
  <View style={[t.rail,{left:large?'9%':'4%',right:large?'9%':'4%',top:'19%',bottom:'12%',borderRadius:large?220:145,borderWidth:large?16:11}]}><View style={[t.felt,{borderRadius:large?200:130}]}><View style={t.innerLine}/><Text style={t.feltBrand}>RIVER  ♠  CLUB</Text></View></View>
  {game.players.slice(1).map((p,i)=><Seat key={p.id} player={p} active={game.turn===p.id&&!done} dealer={game.dealer===p.id} done={done} {...places[i]} sceneWidth={sceneWidth} sceneHeight={sceneHeight} reduced={reduced} bb={bb} large={large}/>)}
  <View style={[t.community,{top:large?'43%':'49%',left:large?'28%':'21%',right:large?'28%':'21%'}]}><View style={{flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}><ChipPile amount={game.pot} small={!large}/><View><Text style={t.potLabel}>{done?'POT AWARDED':'IN THE POT'}</Text><Text accessibilityLabel={`Pot ${game.pot} chips`} style={[t.potAmount,large&&{fontSize:27}]}>{game.pot.toLocaleString()} <Text style={{fontSize:10}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((game.pot/20).toFixed(1))} BB</Text>}</View></View><View style={{flexDirection:'row',gap:large?6:4,marginTop:9,justifyContent:'center'}}>{game.board.length?game.board.map((c,i)=><MiniCard key={i} card={c} scale={large?1.8:1.2}/>):<Text style={t.awaiting}>{['stud','razz','stud8'].includes(game.gameType)?'Seven cards. Your best five.':game.gameType==='draw'?'Read the table. Make your draw.':'The next card changes everything.'}</Text>}</View></View>
- <View style={[t.youSeat,{bottom:large?4:0}]}><Person id={0} facing="back" active={game.turn===0&&!done} folded={you.folded} gesture={`${you.bet}:${you.folded}:${game.handNumber}`} scale={large?.9:.62} reduced={reduced}/><View style={[t.youLabel,game.turn===0&&!done&&{borderColor:'#EAC26A'}]}><View><Text style={t.seatName}>YOU{game.dealer===0?'  ·  D':''}</Text><Text accessibilityLabel={`You have ${you.stack} chips`} style={t.chipAmount}>{you.stack.toLocaleString()} <Text style={{fontSize:9}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((you.stack/20).toFixed(1))} BB</Text>}</View><ChipPile amount={you.stack}/></View>{you.bet>0&&!done&&<Text style={t.yourBet}>Your bet  {you.bet.toLocaleString()} chips</Text>}</View>
+ <View style={[t.youSeat,{bottom:large?4:1,width:large?420:Math.min(width-64,340),marginLeft:large?-210:-Math.min(width-64,340)/2}]}>
+ <YourCards player={you} handNumber={game.handNumber} discards={discards} onDiscards={onDiscards} canDraw={canDraw} large={large}/>
+ <View style={[t.youLabel,{marginTop:2,paddingVertical:4},game.turn===0&&!done&&{borderColor:'#EAC26A'}]}><View><Text style={t.seatName}>YOU{game.dealer===0?'  ·  D':''}</Text><Text accessibilityLabel={`You have ${you.stack} chips`} style={t.chipAmount}>{you.stack.toLocaleString()} <Text style={{fontSize:9}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((you.stack/20).toFixed(1))} BB</Text>}</View><ChipPile amount={you.stack}/></View>{you.bet>0&&!done&&<Text style={t.yourBet}>Your bet  {you.bet.toLocaleString()} chips</Text>}
+ </View>
  <View style={t.motionControl}><Text style={{fontSize:8,color:'#84988D'}}>{reduced?'REDUCED MOTION':'LIVE TABLE'}</Text><View style={{width:4,height:4,borderRadius:3,backgroundColor:'#9BB995'}}/></View>
  </View>;
 }
