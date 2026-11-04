@@ -1,3 +1,4 @@
+import { decideBot } from './bots.ts';
 export type Variant = 'holdem'|'omaha'|'draw'|'stud'|'horse';
 export type GameType = 'holdem'|'omaha'|'draw'|'stud'|'omaha8'|'razz'|'stud8';
 export type Difficulty = 'easy'|'medium'|'hard';
@@ -71,12 +72,13 @@ export function settle(g:Game){const payouts=g.players.map(()=>0);const levels=[
  }
  g.players.forEach((p,i)=>p.stack+=payouts[i]);const ids=[...winners];const summary=alive(g).length===1?`${alive(g)[0].name} wins ${g.pot} uncontested.`:ids.map(i=>`${g.players[i].name} +${payouts[i]}`).join(' · ')+(detail?` — ${detail}`:'');g.result={summary,winners:ids,payouts};g.stage='Showdown';g.turn=-1;g.pending=[];note(g,summary);
 }
-function botStrength(g:Game,p:Player){const visible=g.players.filter(q=>q.id!==p.id).flatMap(q=>q.exposed.map(i=>q.cards[i]));const known=[...p.cards,...g.board,...visible];const available=shuffled().filter(c=>!known.some(k=>k.rank===c.rank&&k.suit===c.suit));const remaining=()=>{const a=[...available];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};let win=0;const trials=g.settings.difficulty==='hard'?45:g.settings.difficulty==='medium'?18:4;for(let t=0;t<trials;t++){const deck=remaining(),stud=['stud','stud8','razz'].includes(g.gameType),omaha=['omaha','omaha8'].includes(g.gameType);const mine=[...p.cards];while(stud&&mine.length<7)mine.push(deck.pop()!);const board=[...g.board];if(!stud&&g.gameType!=='draw')while(board.length<5)board.push(deck.pop()!);const myHigh=evaluateHigh(mine,board,omaha),myLow=evaluateLow(mine,board,omaha,g.gameType!=='razz');let score=1;for(const q of alive(g).filter(q=>q.id!==p.id)){const cards=q.exposed.map(i=>q.cards[i]);const count=stud?7:omaha?4:g.gameType==='draw'?5:2;while(cards.length<count)cards.push(deck.pop()!);let cmp=compare(myHigh,evaluateHigh(cards,board,omaha));if(g.gameType==='razz'){cmp=-compare(evaluateRazz(mine),evaluateRazz(cards));}else if(['omaha8','stud8'].includes(g.gameType)){const other=evaluateLow(cards,board,omaha);const lowCmp=myLow&&other?-compare(myLow,other):myLow?1:other?-1:0;cmp=(cmp+lowCmp)/2;}if(cmp<0){score=0;break;}if(cmp===0)score*=0.5;}win+=score;}return win/trials;}
-export function botAction(g:Game):Action {const p=g.players[g.turn];if(g.stage==='Draw'){const counts=new Map<number,number>();p.cards.forEach(c=>counts.set(c.rank,(counts.get(c.rank)||0)+1));const scored=evaluateFive(p.cards);if(scored[0]>=4)return{type:'draw',cards:[]};let cards=p.cards.map((_,i)=>i).filter(i=>counts.get(p.cards[i].rank)===1);if(scored[0]===0)cards=cards.filter(i=>p.cards[i].rank<12).slice(0,3);return{type:'draw',cards};}const l=legalActions(g),s=botStrength(g,p),noise=g.settings.difficulty==='easy'?0.3:0.08;const strength=Math.min(1,Math.max(0,s+(Math.random()-.5)*noise));const odds=l.toCall/(g.pot+l.toCall||1);const bluff=Math.random()<(g.settings.difficulty==='hard'?0.06:0.02);if(l.canRaise&&(strength>0.65||bluff)){let amount=g.limit?l.maxRaiseTo:Math.max(l.minRaiseTo,g.currentBet+Math.round(g.pot*(strength>0.85?.8:.45)/10)*10);amount=Math.min(amount,l.maxRaiseTo);if(amount>=l.minRaiseTo||amount===p.bet+p.stack)return{type:'raise',amount};}if(!l.toCall)return{type:'check'};if(strength+0.08>=odds||l.toCall<=10&&Math.random()<0.65)return{type:'call'};return{type:'fold'};}
-export function runBots(g:Game):Game {let safety=0;while(!g.result&&g.turn!==0&&safety++<250)act(g,botAction(g));if(safety>=250)throw new Error('Action limit reached.');return g;}
+export { decideBot as botAction } from './bots.ts';
+export function runBots(g:Game):Game {let safety=0;while(!g.result&&g.turn!==0&&safety++<250)act(g,decideBot(g));if(safety>=250)throw new Error('Action limit reached.');return g;}
 
 /** Ace-to-five lowball including paired lows; straights and flushes do not count. Smaller is better. */
 export function evaluateRazz(cards:Card[]):number[]{return choose(cards,5).map(hand=>{const rs=hand.map(c=>c.rank===14?1:c.rank).sort((a,b)=>b-a);const gr=[...new Set(rs)].map(r=>({r,n:rs.filter(v=>v===r).length})).sort((a,b)=>b.n-a.n||b.r-a.r);const ns=gr.map(v=>v.n);const category=ns[0]===4?5:ns[0]===3&&ns[1]===2?4:ns[0]===3?3:ns[0]===2&&ns[1]===2?2:ns[0]===2?1:0;return[category,...gr.map(v=>v.r)];}).reduce((a,b)=>compare(a,b)<0?a:b,[99]);}
+
+
 
 
 

@@ -6,7 +6,9 @@ A universal Expo React Native + TypeScript poker app for web, Android and iOS. W
 
 Choose Texas Hold’em (no limit), Omaha (pot limit), Five-Card Draw (no limit), Seven-Card Stud (fixed limit), or H.O.R.S.E. The latter rotates through limit Hold’em, Omaha eight-or-better, Razz, Stud and Stud eight-or-better every eight hands.
 
-Set 1–5 bots, Easy/Medium/Hard and 500/1,000/2,500 starting chips. Enable carrying stacks or start fresh each hand. When carrying stacks, a busted human or fewer than two funded seats resets all stacks. Empty bot seats otherwise sit out. Bots use sampled hands and visible information, not private opponent cards; these are practice opponents, not professionally calibrated poker solvers.
+Set 1–5 bots, Easy/Medium/Hard and 500/1,000/2,500 starting chips, or enable Custom for any whole amount from 100 to 100,000 with +/− controls. Enable carrying stacks or start fresh each hand. When carrying stacks, a busted human or fewer than two funded seats resets all stacks. Empty bot seats otherwise sit out. Bots estimate multiway pot shares, including exact tied and split-pot fractions, compare pot odds, adjust bet sizes, use stronger continued-action ranges on Hard, and pursue flush/straight draws in Five-Card Draw. They use only their own and publicly visible cards; these are practice opponents, not professionally calibrated poker solvers.
+
+The mobile layout uses compact opponent seats, a single action row with expandable raise controls, and collapsible table notes. The Chips/BB switch shows all table amounts as chips or big blinds (1 BB = 20 chips); raise entry remains explicitly in chips. Bot turns yield between decisions so the interface can update.
 
 Complete rules and documented table conventions are in the Rulebook, with PokerStars references. Statistics track completed hands only: hands, pot-win rate, net chips, variant/difficulty breakdowns and recent results. Split-pot receipts count as wins; uncalled bet refunds do not. The most recent 10,000 hands are saved in local device/browser storage. Reloading abandons the current hand, but retains completed-hand stats. No cross-device sync.
 

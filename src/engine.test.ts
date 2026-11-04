@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {chooseDiscards,showdownShare,estimateEquity,decideBot} from './bots.ts';
 import {createGame,act,runBots,legalActions,evaluateFive,evaluateHigh,evaluateLow,evaluateRazz,compare,nextHand,settle,type Card,type Variant} from './engine.ts';
 const c=(ranks:number[],suits:string[]=['♠','♥','♦','♣','♠']):Card[]=>ranks.map((rank,i)=>({rank,suit:suits[i%suits.length] as Card['suit']}));
 test('high rankings, wheel, kickers, board ties',()=>{assert.equal(evaluateFive(c([14,2,3,4,5]))[0],4);assert.equal(evaluateFive(c([10,11,12,13,14],['♠']))[0],8);assert.equal(evaluateFive(c([14,14,14,13,13]))[0],6);assert.ok(compare(evaluateFive(c([14,14,13,12,10])),evaluateFive(c([14,14,13,12,9])))>0);const board=c([10,11,12,13,14],['♠']);assert.equal(compare(evaluateHigh(c([2,3]),board),evaluateHigh(c([4,5]),board)),0);});
@@ -18,3 +19,31 @@ test('uncalled excess is a refund, not a pot win',()=>{const g=createGame({varia
 
 test('six players exchanging five cards recycles only prior discards',()=>{const g=createGame({variant:'draw',bots:5,difficulty:'easy',startingChips:1000});while(g.stage==='Before draw')act(g,{type:'call'});while(g.stage==='Draw')act(g,{type:'draw',cards:[0,1,2,3,4]});const cards=g.players.flatMap(p=>p.cards.map(x=>`${x.rank}${x.suit}`));assert.equal(new Set(cards).size,30);while(!g.result)act(g,{type:'check'});assert.equal(g.players.reduce((a,p)=>a+p.stack,0),6000);});
 test('Omaha eight-or-better splits high and qualifying low',()=>{const g=createGame({variant:'horse',bots:1,difficulty:'easy',startingChips:1000});g.gameType='omaha8';g.board=[{rank:2,suit:'♠'},{rank:3,suit:'♥'},{rank:4,suit:'♦'},{rank:13,suit:'♣'},{rank:13,suit:'♠'}];g.players[0].cards=c([14,5,9,10]);g.players[1].cards=c([13,13,11,12]);g.players.forEach(p=>{p.stack=900;p.contributed=100;p.folded=false;});g.pot=200;settle(g);assert.deepEqual(g.result?.payouts,[100,100]);});
+
+test('bot equity gives exact shares for multiway board ties',()=>{
+ const g=createGame({variant:'holdem',bots:5,difficulty:'hard',startingChips:1000});g.board=c([10,11,12,13,14],['♠']);
+ g.players[0].cards=[{rank:2,suit:'♥'},{rank:3,suit:'♥'}];
+ assert.ok(Math.abs(estimateEquity(g,g.players[0],()=>.42,8)-1/6)<1e-10);
+});
+test('bot split-pot equity correctly counts quartered lows',()=>{
+ const board:Card[]=[{rank:2,suit:'♠'},{rank:3,suit:'♥'},{rank:4,suit:'♦'},{rank:13,suit:'♣'},{rank:13,suit:'♠'}];
+ const hands:Card[][]=[c([14,5,9,10],['♠','♠','♥','♥']),c([14,5,9,10],['♥','♥','♦','♦']),c([13,13,11,12],['♦','♥','♣','♣'])];
+ assert.equal(showdownShare('omaha8',hands,board),.25);
+});
+test('bot equity is independent of hidden opponent cards and actual deck',()=>{
+ const g=createGame({variant:'holdem',bots:2,difficulty:'hard',startingChips:1000});
+ const rng=()=>{let seed=739;return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;}};
+ const before=estimateEquity(g,g.players[0],rng(),12);
+ g.players[1].cards=c([14,14]);g.players[2].cards=c([2,7]);g.deck.reverse();
+ assert.equal(estimateEquity(g,g.players[0],rng(),12),before);
+});
+test('draw bots keep made hands and pursue strong one-card draws',()=>{
+ assert.deepEqual(chooseDiscards(c([14,14,13,13,2])),[4]);
+ assert.deepEqual(chooseDiscards(c([14,14,14,2,3])),[3,4]);
+ assert.deepEqual(chooseDiscards(c([14,14,14,13,13])),[]);
+ assert.deepEqual(chooseDiscards(c([2,5,8,11,13],['♠','♠','♠','♠','♥'])),[4]);
+ assert.deepEqual(chooseDiscards(c([6,7,8,9,14])),[4]);
+});
+test('improved bots produce legal actions across all difficulties',()=>{
+ for(const difficulty of ['easy','medium','hard'] as const){const g=createGame({variant:'omaha',bots:2,difficulty,startingChips:500});for(let i=0;i<8&&!g.result;i++){const action=decideBot(g);assert.doesNotThrow(()=>act(g,action));}}
+});
