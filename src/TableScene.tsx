@@ -21,14 +21,27 @@ function useReducedMotion(){
 function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}:{id:number,active:boolean,folded:boolean,gesture:string,scale?:number,reduced:boolean,facing?:'left'|'right'|'front'|'back',gaze?:number}){
  const frontal=facing==='front',back=facing==='back';
  const look=PEOPLE[id%PEOPLE.length],head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current;
- useEffect(()=>{head.setValue(0);if(reduced)return;const loop=Animated.loop(Animated.sequence([Animated.delay(350+id*190),Animated.timing(head,{toValue:1,duration:active?650:1700,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:active?650:1800,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]));loop.start();return()=>loop.stop()},[active,reduced,id,head]);
- useEffect(()=>{hand.setValue(0);if(reduced)return;const motion=Animated.sequence([Animated.timing(hand,{toValue:1,duration:330,easing:Easing.out(Easing.cubic),useNativeDriver:Platform.OS!=='web'}),Animated.delay(150),Animated.timing(hand,{toValue:0,duration:500,easing:Easing.inOut(Easing.quad),useNativeDriver:Platform.OS!=='web'})]);motion.start();return()=>motion.stop()},[gesture,reduced,hand]);
+ const previousGesture=useRef(gesture);
+ useEffect(()=>{
+  head.stopAnimation();head.setValue(0);if(reduced)return;
+  const idle=Animated.loop(Animated.sequence([Animated.delay(3200+id*430),Animated.timing(head,{toValue:.45,duration:900,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:1100,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]));
+  const glance=Animated.sequence([Animated.timing(head,{toValue:1,duration:280,easing:Easing.out(Easing.quad),useNativeDriver:Platform.OS!=='web'}),Animated.delay(180),Animated.timing(head,{toValue:0,duration:520,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]);
+  const motion=active?Animated.sequence([glance,idle]):idle;motion.start();return()=>motion.stop();
+ },[active,reduced,id,head]);
+ useEffect(()=>{
+  const previous=previousGesture.current;previousGesture.current=gesture;
+  hand.stopAnimation();hand.setValue(0);if(reduced||previous===gesture)return;
+  const oldBet=Number(previous.split(':')[0]),newBet=Number(gesture.split(':')[0]);
+  const reach=newBet>oldBet?1:folded?.25:gesture.split(':')[2]!==previous.split(':')[2]?.4:0;
+  if(!reach)return;
+  const motion=Animated.sequence([Animated.timing(hand,{toValue:reach,duration:340,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'}),Animated.delay(140),Animated.timing(hand,{toValue:0,duration:480,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'})]);motion.start();return()=>motion.stop();
+ },[gesture,reduced,folded,hand]);
  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:84*scale,height:88*scale,opacity:folded?.8:1}}><View style={{width:84,height:88,position:'absolute',left:(84*scale-84)/2,top:(88*scale-88)/2,transform:[{scale},{scaleX:facing==='left'?-1:1}]}}>
  <View style={[a.chair,{backgroundColor:'#283731'}]}/>
  {look.long&&<View style={{position:'absolute',left:27,top:12,width:28,height:42,borderRadius:15,backgroundColor:look.hair}}/>}
  <View style={[a.torso,{backgroundColor:look.shirt}]}/>
  <View style={[a.neck,{backgroundColor:look.skin}]}/>
- <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:head.interpolate({inputRange:[0,1],outputRange:folded?['8deg','11deg']:active?['-5deg','6deg']:['-2deg','2deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,active?2:1]})}]}}>
+ <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:head.interpolate({inputRange:[0,1],outputRange:folded?['4deg','5deg']:back?['0deg','-2deg']:['0deg','2deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,active?1.2:.5]})}]}}>
  {frontal||back?<>
  <View style={{position:'absolute',left:7,top:17,width:28,height:9,borderRadius:5,backgroundColor:look.skin}}/>
  <View style={[a.face,{left:10,backgroundColor:look.skin}]}/>
@@ -37,17 +50,29 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  {frontal&&<><View style={[a.eye,{left:16+gaze,top:21}]}/><View style={[a.eye,{left:27+gaze,top:21}]}/><View style={{position:'absolute',left:22+gaze,top:24,width:3,height:4,borderRadius:2,backgroundColor:'#624533',opacity:.35}}/><View style={{position:'absolute',left:20,top:31,width:7,height:1,borderRadius:1,backgroundColor:'#634233',opacity:.5}}/></>}
  </>:<><View style={[a.face,{backgroundColor:look.skin}]}/><View style={[a.nose,{backgroundColor:look.skin}]}/><View style={[a.ear,{backgroundColor:look.skin}]}/><View style={[a.hair,{backgroundColor:look.hair,borderBottomRightRadius:look.long?4:14}]}/><View style={{position:'absolute',left:8,top:10,width:8,height:19,borderRadius:4,backgroundColor:look.hair}}/><View style={a.eye}/></>}
  </Animated.View>
- <View style={[a.upperArm,{backgroundColor:look.shirt}]}/>
- <Animated.View style={{position:'absolute',left:46,top:48,width:13,height:36,transform:[{rotate:hand.interpolate({inputRange:[0,1],outputRange:back?['125deg','155deg']:['-45deg','-12deg']})},{translateY:hand.interpolate({inputRange:[0,1],outputRange:[0,back?-8:8]})},{translateX:hand.interpolate({inputRange:[0,1],outputRange:[0,7]})}]}}><View style={{width:12,height:29,borderRadius:7,backgroundColor:look.skin}}/><View style={{width:15,height:12,borderRadius:6,backgroundColor:look.skin,position:'absolute',bottom:0,left:-1}}/></Animated.View>
- <View style={{position:'absolute',left:23,top:back?47:58,width:12,height:27,borderRadius:7,backgroundColor:look.skin,transform:[{rotate:back?'150deg':'24deg'}]}}/>{!back&&<View style={{position:'absolute',left:30,top:76,width:17,height:10,borderRadius:6,backgroundColor:look.skin}}/>}
+ <Animated.View style={{position:'absolute',left:51,top:46,width:0,height:0,transform:[{rotate:hand.interpolate({inputRange:[0,1],outputRange:back?['-20deg','-35deg']:frontal?['-15deg','-7deg']:['-15deg','-50deg']})}]}}>
+ <View style={{position:'absolute',left:-7,top:0,width:15,height:23,borderRadius:8,backgroundColor:look.shirt}}/>
+ <Animated.View style={{position:'absolute',left:0,top:20,width:0,height:0,transform:[{rotate:hand.interpolate({inputRange:[0,1],outputRange:back?['-105deg','-110deg']:frontal?['65deg','-12deg']:['40deg','-30deg']})}]}}>
+ <View style={{position:'absolute',left:-5.5,top:-3,width:11,height:26,borderRadius:6,backgroundColor:look.skin}}/>
+ <View style={{position:'absolute',left:-7,top:17,width:14,height:12,borderRadius:6,backgroundColor:look.skin}}/>
+ </Animated.View></Animated.View>
+ <View style={{position:'absolute',left:23,top:back?58:58,width:12,height:27,borderRadius:7,backgroundColor:look.skin,transform:[{rotate:back?'20deg':'24deg'}]}}/>{!back&&<View style={{position:'absolute',left:30,top:76,width:17,height:10,borderRadius:6,backgroundColor:look.skin}}/>}
  </View></View>;
 }
 
 const DENOMS=[{value:1000,color:'#303B39'},{value:100,color:'#314D47'},{value:25,color:'#A2674B'},{value:5,color:'#B14D41'},{value:1,color:'#C4BA9E'}];
 export function ChipPile({amount,small=false}:{amount:number,small?:boolean}){
  let left=Math.max(0,Math.floor(amount));const piles=DENOMS.map(d=>{const count=Math.floor(left/d.value);left%=d.value;return{...d,count}}).filter(d=>d.count);
- const size=small?15:22;
- return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{flexDirection:'row',alignItems:'flex-end',gap:small?2:4,minHeight:small?16:25}}>{piles.slice(0,small?3:5).map(d=><View key={d.value} style={{width:size,height:(small?12:15)+Math.min(d.count,5)*3,alignItems:'center'}}>{Array.from({length:Math.min(d.count,5)},(_,i)=><View key={i} style={{position:'absolute',bottom:i*3,width:size,height:small?8:11,borderRadius:size/2,backgroundColor:d.color,borderWidth:1,borderColor:'#D8D0B9',boxShadow:'0 1px 1px #00000050'}}><View style={{position:'absolute',left:'40%',top:0,width:small?3:4,height:small?6:9,backgroundColor:'#EEE5CB',opacity:.75}}/></View>)}<View style={{position:'absolute',bottom:(Math.min(d.count,5)-1)*3,width:size,height:small?8:11,borderRadius:size/2,borderWidth:1,borderColor:'#E2D4AE',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:small?4:6,color:'#FFF8E1',fontWeight:'800'}}>{d.value>=1000?'1K':d.value}</Text></View></View>)}</View>;
+ const size=small?17:25;
+ return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{flexDirection:'row',alignItems:'flex-end',gap:small?3:4,minHeight:size}}>{piles.slice(0,small?3:5).map(d=>{
+  const layers=Math.min(d.count,4),rise=small?2:3;
+  return <View key={d.value} style={{width:size,height:size+(layers-1)*rise}}>
+   {Array.from({length:layers},(_,i)=><View key={i} style={{position:'absolute',bottom:i*rise,width:size,height:size,borderRadius:size/2,backgroundColor:d.color,borderWidth:1,borderColor:'#E7DABB',boxShadow:'0 1px 2px #00000060',overflow:'hidden'}}>
+    {[0,60,120].map(angle=><View key={angle} style={{position:'absolute',left:0,top:size*.4,width:size,height:size*.17,backgroundColor:'#F0E6CE',transform:[{rotate:`${angle}deg`}]}}/>)}
+    <View style={{position:'absolute',left:size*.18,top:size*.18,width:size*.58,height:size*.58,borderRadius:size,backgroundColor:d.color,borderWidth:1,borderColor:'#D7C9A5',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:small?5:7,lineHeight:small?7:9,color:'#FFF5DA',fontWeight:'800'}}>{d.value>=1000?'1K':d.value}</Text></View>
+   </View>)}
+  </View>;
+ })}</View>;
 }
 
 function MiniCard({card,hidden=false,scale=1}:{card:Card,hidden?:boolean,scale?:number}){return <View accessibilityLabel={hidden?'Private card':cardText(card)} style={{width:21*scale,height:29*scale,backgroundColor:hidden?'#D3C5A8':'#FFFCED',borderWidth:1,borderColor:hidden?'#EBE0C6':'#CEC5AB',borderRadius:3,alignItems:'center',justifyContent:'center',transform:[{rotate:'-4deg'}]}}><Text style={{color:hidden?'#557565':['♥','♦'].includes(card.suit)?'#AF4D42':'#283D32',fontSize:10*scale,fontWeight:'800'}}>{hidden?'✳':cardText(card)}</Text></View>}
@@ -62,7 +87,7 @@ const positions=(n:number)=>{
 
 function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,large}:{player:Player,active:boolean,dealer:boolean,done:boolean,x:number,y:number,sceneWidth:number,sceneHeight:number,reduced:boolean,bb:boolean,large:boolean}){
  const fly=useRef(new Animated.Value(1)).current;const prev=useRef(player.bet);const [flying,setFlying]=useState(0);
- useEffect(()=>{const delta=player.bet-prev.current;prev.current=player.bet;if(delta<=0||reduced)return;setFlying(delta);fly.setValue(0);const movement=Animated.timing(fly,{toValue:1,duration:650,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'});movement.start(({finished})=>{if(finished)setFlying(0)});return()=>movement.stop()},[player.bet,reduced,fly]);
+ useEffect(()=>{const delta=player.bet-prev.current;prev.current=player.bet;if(delta<=0||reduced)return;setFlying(delta);fly.setValue(0);const movement=Animated.timing(fly,{toValue:1,duration:780,delay:180,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'});movement.start(({finished})=>{if(finished)setFlying(0)});return()=>movement.stop()},[player.bet,reduced,fly]);
  const width=large?134:91,scale=large?.95:.65;
  const show=done&&!player.folded,exposed=player.exposed;
  return <View style={{position:'absolute',left:`${x}%`,top:`${y}%`,width,marginLeft:-width/2,alignItems:'center',zIndex:5}}>
@@ -91,6 +116,7 @@ export default function TableScene({game,bb}:{game:Game,bb:boolean}){
 
 const a=StyleSheet.create({chair:{position:'absolute',left:16,top:35,width:51,height:48,borderRadius:21,borderWidth:2,borderColor:'#465149'},torso:{position:'absolute',left:23,top:40,width:36,height:42,borderTopLeftRadius:18,borderTopRightRadius:16,borderBottomLeftRadius:6,borderBottomRightRadius:6},neck:{position:'absolute',left:36,top:32,width:13,height:18,borderRadius:5},face:{position:'absolute',left:10,top:5,width:25,height:31,borderTopLeftRadius:14,borderTopRightRadius:12,borderBottomLeftRadius:13,borderBottomRightRadius:10},nose:{position:'absolute',left:30,top:19,width:9,height:8,borderRadius:3,transform:[{rotate:'15deg'}]},ear:{position:'absolute',left:8,top:20,width:7,height:10,borderRadius:5},hair:{position:'absolute',left:8,top:2,width:28,height:17,borderTopLeftRadius:16,borderTopRightRadius:14,borderBottomLeftRadius:4},eye:{position:'absolute',left:29,top:17,width:2.5,height:2.5,borderRadius:2,backgroundColor:'#30271E'},upperArm:{position:'absolute',left:45,top:44,width:15,height:27,borderRadius:9,transform:[{rotate:'-35deg'}]}});
 const t=StyleSheet.create({room:{backgroundColor:'#1B2B26',borderRadius:24,overflow:'hidden',borderWidth:1,borderColor:'#34463C',maxWidth:980,alignSelf:'center'},floorLine:{position:'absolute',top:-50,width:1,height:800,backgroundColor:'#516448',opacity:.1},rail:{position:'absolute',borderColor:'#71614C',backgroundColor:'#29382E',boxShadow:'0 10px 15px #00000055'},felt:{position:'absolute',inset:0,backgroundColor:'#315B46',borderWidth:2,borderColor:'#D6BD7C66',overflow:'hidden'},innerLine:{position:'absolute',inset:13,borderWidth:1,borderColor:'#B5C39333',borderRadius:180},feltBrand:{position:'absolute',top:'25%',width:'100%',textAlign:'center',fontSize:8,color:'#B6C29D',letterSpacing:3,fontWeight:'700',opacity:.65},avatarGlow:{width:62,height:60,justifyContent:'center',alignItems:'center',borderWidth:1.5,borderColor:'transparent',borderRadius:44},nameplate:{paddingHorizontal:7,paddingVertical:4,backgroundColor:'#172A23',borderWidth:1,borderColor:'#597261',borderRadius:8,minWidth:75,alignItems:'center'},seatName:{fontSize:10,color:'#F0E6CC',fontWeight:'700'},chipAmount:{fontSize:12,color:'#F6D887',fontWeight:'800',marginTop:1},bb:{fontSize:9,color:'#BECDBA',textAlign:'center'},betAmount:{fontSize:10,color:'#FFE3A0',fontWeight:'800'},folded:{fontSize:8,color:'#ADBAAC',marginTop:4,letterSpacing:1},community:{position:'absolute',zIndex:2,alignItems:'center'},potLabel:{fontSize:7,letterSpacing:1.4,fontWeight:'700',color:'#C4D3BC'},potAmount:{fontSize:20,color:'#FFE0A0',fontWeight:'800'},awaiting:{fontSize:8,textAlign:'center',color:'#C0CCB3',maxWidth:130,lineHeight:13},youSeat:{position:'absolute',left:'50%',width:170,marginLeft:-85,alignItems:'center',zIndex:6},youLabel:{backgroundColor:'#182A23',borderWidth:1,borderColor:'#69836B',borderRadius:10,paddingHorizontal:12,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:12,marginTop:-13},yourBet:{fontSize:9,fontWeight:'600',color:'#EED49A',marginTop:3},motionControl:{position:'absolute',left:11,bottom:10,flexDirection:'row',alignItems:'center',gap:4}});
+
 
 
 
