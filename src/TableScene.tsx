@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,Easing,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import YourCards from './YourCards';
+import YourCards,{type TableHandPlay} from './YourCards';
 import TapCards from './TapCards';
 import AvatarArm from './AvatarArms';
 import {cardText,type Card,type Game,type Player} from './engine';
@@ -116,7 +116,7 @@ function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,l
  </View>;
 }
 
-export default function TableScene({game,bb,discards,onDiscards,canDraw,scene}:{game:Game,bb:boolean,discards:number[],onDiscards:(cards:number[])=>void,canDraw:boolean,scene?:{hideCounter?:boolean,counterLabel?:string,counterText?:string,centerMessage?:string,hidePotChips?:boolean,houseSeat?:number}}){
+export default function TableScene({game,bb,discards,onDiscards,canDraw,scene,handPlay}:{game:Game,bb:boolean,discards:number[],onDiscards:(cards:number[])=>void,canDraw:boolean,handPlay?:TableHandPlay,scene?:{hideCounter?:boolean,counterLabel?:string,counterText?:string,centerMessage?:string,hidePotChips?:boolean,houseSeat?:number}}){
  const {width,height}=useWindowDimensions(),large=width>=760,reduced=useReducedMotion();
  const sceneWidth=Math.min(large?980:width-28,1120),sceneHeight=large?540:Math.min(450,Math.max(370,height*.49));
  const [communityExpanded,setCommunityExpanded]=useState(false);
@@ -126,9 +126,9 @@ export default function TableScene({game,bb,discards,onDiscards,canDraw,scene}:{
  <View style={[t.rail,{left:large?'9%':'4%',right:large?'9%':'4%',top:'19%',bottom:'12%',borderRadius:large?220:145,borderWidth:large?16:11}]}><View style={[t.felt,{borderRadius:large?200:130}]}><View style={t.innerLine}/><Text style={t.feltBrand}>RIVER  ♠  CLUB</Text></View></View>
  {!scene?.hideCounter&&<View pointerEvents="none" style={{position:'absolute',right:10,top:10,zIndex:60,backgroundColor:'#182A23',paddingHorizontal:12,paddingVertical:8,borderRadius:10,borderWidth:1,borderColor:'#69836B'}}><View><Text style={t.potLabel}>{scene?.counterLabel??(done?'POT AWARDED':'IN THE POT')}</Text><Text accessibilityLabel={`Pot ${game.pot} chips`} style={[t.potAmount,large&&{fontSize:27}]}>{scene?.counterText??game.pot.toLocaleString()} {!scene?.counterText&&<Text style={{fontSize:10}}>chips</Text>}</Text>{bb&&<Text style={t.bb}>{Number((game.pot/20).toFixed(1))} BB</Text>}</View></View>}
  {game.players.slice(1).map((p,i)=><Seat key={p.id} player={p} active={game.turn===p.id&&!done} dealer={game.dealer===p.id} done={done} {...places[i]} sceneWidth={sceneWidth} sceneHeight={sceneHeight} reduced={reduced} bb={bb} large={large} handNumber={game.handNumber} house={scene?.houseSeat===p.id}/>)}
- <View style={[t.community,{top:large?'43%':'49%',left:large?'28%':'21%',right:large?'28%':'21%',zIndex:communityExpanded?25:2}]}><View style={{flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}>{!scene?.hidePotChips&&<ChipPile amount={game.pot} small={!large} organized/>}</View><View style={{flexDirection:'row',gap:large?6:4,marginTop:9,justifyContent:'center'}}>{game.board.length?<TapCards cards={game.board.map(card=>({card}))} label="community cards" resetKey={game.handNumber} scale={large?1.8:1.2} availableWidth={sceneWidth-24} onExpandedChange={setCommunityExpanded}/> :<Text style={t.awaiting}>{scene?.centerMessage??(['stud','razz','stud8'].includes(game.gameType)?'Seven cards. Your best five.':game.gameType==='draw'?'Read the table. Make your draw.':'The next card changes everything.')}</Text>}</View></View>
+ <View style={[t.community,{top:handPlay?.active?(large?'36%':'40%'):(large?'43%':'49%'),left:large?'28%':'21%',right:large?'28%':'21%',zIndex:communityExpanded?25:2}]}><View style={{flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}>{!scene?.hidePotChips&&<ChipPile amount={game.pot} small={!large} organized/>}</View><View style={{flexDirection:'row',gap:large?6:4,marginTop:9,justifyContent:'center'}}>{game.board.length?<TapCards cards={game.board.map(card=>({card}))} label="community cards" resetKey={game.handNumber} scale={large?1.8:1.2} availableWidth={sceneWidth-24} onExpandedChange={setCommunityExpanded}/> :<Text style={t.awaiting}>{scene?.centerMessage??(['stud','razz','stud8'].includes(game.gameType)?'Seven cards. Your best five.':game.gameType==='draw'?'Read the table. Make your draw.':'The next card changes everything.')}</Text>}</View></View>
  <View style={[t.youSeat,{bottom:large?4:1,width:large?420:Math.min(width-64,340),marginLeft:large?-210:-Math.min(width-64,340)/2}]}>
- <YourCards player={you} handNumber={game.handNumber} discards={discards} onDiscards={onDiscards} canDraw={canDraw} large={large}/>
+ <YourCards player={you} handNumber={game.handNumber} discards={discards} onDiscards={onDiscards} canDraw={canDraw} large={large} playMode={handPlay}/>
  <View style={[t.youLabel,{marginTop:2,paddingVertical:4},game.turn===0&&!done&&{borderColor:'#EAC26A'}]}><View><Text style={t.seatName}>YOU{game.dealer===0?'  ·  D':''}</Text><Text accessibilityLabel={`You have ${you.stack} chips`} style={t.chipAmount}>{you.stack.toLocaleString()} <Text style={{fontSize:9}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((you.stack/20).toFixed(1))} BB</Text>}</View><ChipPile amount={you.stack}/></View>{you.bet>0&&!done&&<Text style={t.yourBet}>Your bet  {you.bet.toLocaleString()} chips</Text>}
  </View>
  <View style={t.motionControl}><Text style={{fontSize:8,color:'#84988D'}}>{reduced?'REDUCED MOTION':'LIVE TABLE'}</Text><View style={{width:4,height:4,borderRadius:3,backgroundColor:'#9BB995'}}/></View>
