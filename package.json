@@ -16,16 +16,18 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "tsx": "^4.23.15",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "esbuild": "0.28.2"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --experimental-strip-types --test src/engine.test.ts src/blackjack.test.ts src/extraGames.test.ts src/sessionTiming.test.ts src/gameVariants.test.ts",
+    "preweb": "node scripts/build-bot-worker.mjs",
+    "test": "node --experimental-strip-types --test src/engine.test.ts src/blackjack.test.ts src/extraGames.test.ts src/sessionTiming.test.ts src/gameVariants.test.ts src/sessionRecovery.test.ts src/botSafety.test.ts src/ruleEdges.test.ts",
     "typecheck": "tsc --noEmit",
-    "build": "expo export --platform web"
+    "build": "expo export --platform web && node scripts/build-bot-worker.mjs"
   },
   "private": true
 }

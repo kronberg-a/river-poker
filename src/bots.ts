@@ -1,3 +1,4 @@
+import {personality} from './botPersonality.ts';
 import { evaluateFive, evaluateHigh, evaluateShort, evaluateLow, evaluateRazz, compare, legalActions, type Card, type Game, type Player, type Action, type Difficulty } from './engine.ts';
 
 export const BOT_PROFILES={
@@ -77,11 +78,12 @@ export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials
  return equity/samples;
 }
 
-export function decideBot(g:Game,rng:()=>number=Math.random):Action{
+export function decideBot(g:Game,rng:()=>number=Math.random,equityOverride?:number):Action{
  const p=g.players[g.turn],difficulty=g.settings.difficulty;
  if(g.stage==='Draw')return{type:'draw',cards:chooseDiscards(p.cards,difficulty)};
+ const traits=personality(p.id,g.settings.botStyle);
  const profile=BOT_PROFILES[difficulty],advanced=difficulty==='expert'||difficulty==='master';
- const l=legalActions(g),equity=estimateEquity(g,p,rng),active=g.players.filter(q=>!q.folded&&q.cards.length),opponents=active.length-1;
+ const l=legalActions(g),equity=equityOverride??estimateEquity(g,p,rng),active=g.players.filter(q=>!q.folded&&q.cards.length),opponents=active.length-1;
  const cost=Math.min(l.toCall,p.stack),odds=cost/(g.pot+cost||1);
  const noise=(rng()-.5)*profile.noise;
  const strength=Math.max(0,Math.min(1,equity+noise));
@@ -89,16 +91,16 @@ export function decideBot(g:Game,rng:()=>number=Math.random):Action{
  const position=active.filter(q=>!q.allIn).length>1&&g.pending[g.pending.length-1]===p.id;
  const smallCost=cost<=20&&cost<=p.stack*.04;
  const fair=1/active.length;
- const valueThreshold=Math.max(advanced&&position?.43:.48,fair+.23)+(l.toCall? .04:0);
+ const valueThreshold=Math.max(advanced&&position?.43:.48,fair+.23)+(l.toCall? .04:0)+traits.valueShift;
  // Bluffs shrink in multiway pots and against big commitments, and stop when
  // there is no stack left to exert pressure. Easy plays more passively.
- const bluffChance=profile.bluff;
+ const bluffChance=profile.bluff*traits.bluffScale;
  const contested=active.some(q=>q.id!==p.id&&(q.allIn||q.stack<=g.pot*.25));
  const bluff=opponents<=2&&position&&!l.toCall&&p.stack>g.pot&&(!advanced||!contested&&(late||equity>fair*.65))&&rng()<bluffChance;
  const value=strength>valueThreshold;
  if(l.canRaise&&(value||bluff)){
   const fraction=bluff?.48:strength>.82?.8:advanced&&position&&opponents===1?.38:opponents>2?.65:.5;
-  let amount=g.limit?l.maxRaiseTo:Math.max(l.minRaiseTo,g.currentBet+Math.round((g.pot+cost)*fraction/10)*10);
+  let amount=g.limit?l.maxRaiseTo:Math.max(l.minRaiseTo,g.currentBet+Math.round((g.pot+cost)*fraction*traits.betScale/10)*10);
   // Avoid an incidental tiny remaining stack when making a strong value bet.
   if(!g.limit&&strength>.82&&l.maxRaiseTo-amount<g.pot*.2)amount=l.maxRaiseTo;
   amount=Math.min(amount,l.maxRaiseTo);
@@ -107,7 +109,7 @@ export function decideBot(g:Game,rng:()=>number=Math.random):Action{
  if(!cost)return{type:'check'};
  const margin=difficulty==='easy'?-.04:difficulty==='medium'?.015:advanced?(late?0:position?.012:.035)+(opponents>2?.018:0):late?.015:.035;
  const implied=!late&&smallCost?.025:0;
- if(strength+implied>=odds+margin)return{type:'call'};
+ if(strength+implied>=odds+margin+traits.callMargin)return{type:'call'};
  return{type:'fold'};
 }
 
