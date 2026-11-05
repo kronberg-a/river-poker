@@ -2,7 +2,7 @@ import React,{useRef,useState} from 'react';
 import {View,Text,Pressable,TextInput,StyleSheet,useWindowDimensions} from 'react-native';
 import {deal,play,total,canDouble,canSplit,type Blackjack} from './blackjack';
 import TapCards from './TapCards';
-import {ChipPile} from './TableScene';
+import {ChipPile,BlackjackDealer} from './TableScene';
 export default function BlackjackTable({startingChips,carry,onLeave,onResult}:{startingChips:number,carry:boolean,onLeave:()=>void,onResult:(net:number,win:boolean)=>void}){
  const [game,setGame]=useState<Blackjack|null>(null),[bet,setBet]=useState('20'),[error,setError]=useState(''),[rules,setRules]=useState(false);const recorded=useRef(0),{width}=useWindowDimensions();const bank=game?.bank??startingChips,finished=!game||game.finished;
  const update=(g:Blackjack)=>{setGame(g);setError('');if(g.finished&&recorded.current!==g.round){recorded.current=g.round;onResult(g.bank-g.start,g.hands.some(h=>(h.payout??0)>h.bet))}};
@@ -10,7 +10,7 @@ export default function BlackjackTable({startingChips,carry,onLeave,onResult}:{s
  const button=(title:string,onPress:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:.35}]}><Text style={s.buttonText}>{title}</Text></Pressable>;
  return <View style={{maxWidth:980,width:'100%',alignSelf:'center'}}><View style={s.header}><View><Text style={s.title}>Blackjack</Text><Text style={s.muted}>Dealer stands on all 17s · Pays 3:2</Text></View>{button('Leave',onLeave,!finished)}</View>
  <View style={[s.table,{minHeight:width<760?405:480}]}><View style={s.balance}><Text style={s.caption}>YOUR CHIPS</Text><Text accessibilityLabel={`You have ${bank} chips`} style={s.amount}>{bank.toLocaleString()}</Text></View>
- <Text style={[s.caption,{marginTop:18}]}>RIVER CLUB · DEALER</Text><View style={s.dealer}><Text style={{fontSize:31}}>♠</Text></View>
+ <Text style={[s.caption,{marginTop:10}]}>RIVER CLUB</Text><BlackjackDealer round={game?.round??0} cards={game?game.dealer.length+game.hands.reduce((n,h)=>n+h.cards.length,0):0} finished={game?.finished??false}/>
  {game?<><TapCards cards={game.dealer.map((card,i)=>({card,hidden:!game.finished&&i===1}))} label="dealer cards" resetKey={game.round} scale={2.1} availableWidth={Math.min(width-70,650)}/><Text style={s.score}>{game.finished?total(game.dealer).value:`${total([game.dealer[0]]).value} + ?`}</Text></>:<Text style={[s.score,{marginVertical:30}]}>Place your bet to begin</Text>}
  <Text style={[s.caption,{color:'#D9BA74',marginVertical:12}]}>BLACKJACK PAYS 3 TO 2</Text>
  <View style={{flexDirection:'row',justifyContent:'center',gap:12,flexWrap:'wrap'}}>{game?game.hands.map((h,i)=><View key={i} style={[s.hand,!game.finished&&game.active===i&&{borderColor:'#D9BA74'}]}><Text style={s.caption}>{game.hands.length>1?`HAND ${i+1}`:'YOUR HAND'}{!game.finished&&game.active===i?' · YOUR TURN':''}</Text><TapCards cards={h.cards.map(card=>({card}))} label={`your blackjack hand ${i+1}`} resetKey={game.round} scale={game.hands.length>1?1.7:2.1} availableWidth={game.hands.length>1?Math.min(145,(width-80)/2):Math.min(width-70,650)}/><Text style={s.score}>{total(h.cards).value}{total(h.cards).soft?' · soft':''}{h.outcome?` · ${h.outcome}`:''}</Text><View style={{flexDirection:'row',alignItems:'center',gap:8,marginTop:7}}><ChipPile amount={h.bet} small/><Text style={s.score}>Bet {h.bet}</Text></View></View>):<ChipPile amount={bank}/> }</View>

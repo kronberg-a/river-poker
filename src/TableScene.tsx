@@ -61,6 +61,14 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  </View></View>;
 }
 
+export function BlackjackDealer({round,cards,finished}:{round:number,cards:number,finished:boolean}){
+ const reduced=useReducedMotion();
+ return <View accessible accessibilityLabel="Rowan, your blackjack dealer" style={{alignItems:'center',marginTop:3,marginBottom:4}}>
+ <Person id={0} active={round>0&&!finished} folded={false} facing="front" scale={.9} reduced={reduced} gesture={`${cards}:false:${round}:${finished}`}/>
+ <Text style={{fontSize:10,fontWeight:'700',color:'#F0E6CC',marginTop:-3}}>ROWAN · DEALER</Text>
+ </View>;
+}
+
 const DENOMS=[{value:1000,color:'#303B39'},{value:100,color:'#314D47'},{value:25,color:'#A2674B'},{value:5,color:'#B14D41'},{value:1,color:'#C4BA9E'}];
 export function ChipPile({amount,small=false,organized=false}:{amount:number,small?:boolean,organized?:boolean}){
  let left=Math.max(0,Math.floor(amount));const piles=DENOMS.map(d=>{const count=Math.floor(left/d.value);left%=d.value;return{...d,count}}).filter(d=>d.count).sort((a,b)=>b.value-a.value);
