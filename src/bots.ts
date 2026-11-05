@@ -1,4 +1,4 @@
-import { evaluateFive, evaluateHigh, evaluateLow, evaluateRazz, compare, legalActions, type Card, type Game, type Player, type Action, type Difficulty } from './engine.ts';
+import { evaluateFive, evaluateHigh, evaluateShort, evaluateLow, evaluateRazz, compare, legalActions, type Card, type Game, type Player, type Action, type Difficulty } from './engine.ts';
 
 /** Choose a draw from this hand alone. Never reads other players' private cards. */
 export function chooseDiscards(cards:Card[],difficulty:Difficulty='hard'):number[]{
@@ -18,7 +18,7 @@ export function chooseDiscards(cards:Card[],difficulty:Difficulty='hard'):number
 /** Exact fractional share of a simulated multiway showdown, including ties and lows. */
 export function showdownShare(type:Game['gameType'],hands:Card[][],board:Card[]):number{
  if(type==='razz'){const lows=hands.map(h=>evaluateRazz(h));const best=lows.reduce((a,b)=>compare(a,b)<0?a:b);const tied=lows.map((v,i)=>compare(v,best)===0?i:-1).filter(i=>i>=0);return tied.includes(0)?1/tied.length:0;}
- const omaha=type==='omaha'||type==='omaha8';const high=hands.map(h=>evaluateHigh(h,board,omaha));const best=high.reduce((a,b)=>compare(a,b)>0?a:b);const winners=high.map((v,i)=>compare(v,best)===0?i:-1).filter(i=>i>=0);const highShare=winners.includes(0)?1/winners.length:0;
+ const omaha=type==='omaha'||type==='omaha8';const high=hands.map(h=>type==='shortdeck'?evaluateShort(h,board):evaluateHigh(h,board,omaha));const best=high.reduce((a,b)=>compare(a,b)>0?a:b);const winners=high.map((v,i)=>compare(v,best)===0?i:-1).filter(i=>i>=0);const highShare=winners.includes(0)?1/winners.length:0;
  if(type!=='omaha8'&&type!=='stud8')return highShare;
  const lows=hands.map(h=>evaluateLow(h,board,omaha));const qualified=lows.filter((x):x is number[]=>x!==null);if(!qualified.length)return highShare;
  const bestLow=qualified.reduce((a,b)=>compare(a,b)<0?a:b);const lowWinners=lows.map((v,i)=>v&&compare(v,bestLow)===0?i:-1).filter(i=>i>=0);
@@ -41,7 +41,7 @@ function rangeWeight(hand:Card[],type:Game['gameType']):number{
 export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials?:number):number{
  const visible=g.players.filter(q=>q.id!==p.id).flatMap(q=>q.exposed.map(i=>q.cards[i]));
  const known=[...p.cards,...g.board,...visible];const available:Card[]=[];
- for(const suit of ['♠','♥','♦','♣'] as const)for(let rank=2;rank<=14;rank++)if(!known.some(k=>k.rank===rank&&k.suit===suit))available.push({rank,suit});
+ for(const suit of ['♠','♥','♦','♣'] as const)for(let rank=g.gameType==='shortdeck'?6:2;rank<=14;rank++)if(!known.some(k=>k.rank===rank&&k.suit===suit))available.push({rank,suit});
  const stud=['stud','stud8','razz'].includes(g.gameType),omaha=['omaha','omaha8'].includes(g.gameType),opponents=g.players.filter(q=>q.id!==p.id&&!q.folded&&q.cards.length);
  const samples=trials??({easy:10,medium:32,hard:72}[g.settings.difficulty]);let equity=0;
  for(let t=0;t<samples;t++){

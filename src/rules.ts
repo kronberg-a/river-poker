@@ -1,3 +1,4 @@
+import {EXTRA_RULES} from './extraRules';
 export type RulePage = {
   title: string;
   subtitle: string;
@@ -10,7 +11,7 @@ const source = (label: string, path: string) => ({ label, url: `https://www.poke
 const actions = { title: 'Your actions', text: 'Check passes the action when you owe nothing. Call matches the current bet, or commits your remaining chips if you cannot cover it. Fold gives up this hand and its committed chips. Bet opens the betting; raise increases the current bet. The table shows legal amounts. A round ends when every remaining player has responded and matched the bet, or is all-in.' };
 const showdown = { title: 'Winning, ties & all-ins', text: 'If everyone else folds, the last player wins without showing. Otherwise compare five-card hands at showdown. Higher ranks win; compare the relevant ranks and then kickers in descending order. Suits never break a showdown tie. Identical best hands share the pot. An all-in player can win only the pot covered by their contribution; further wagers form side pots. No chips are charged as rake.' };
 
-export const RULES: Record<'holdem' | 'omaha' | 'draw' | 'stud' | 'horse' | 'blackjack', RulePage> = {
+export const RULES: Record<string, RulePage> = {
   blackjack: {
     title:'Blackjack',subtitle:'You against the dealer. Get closer to 21 without going over.',
     sections:[
@@ -102,9 +103,11 @@ export const HAND_RANKS = [
 
 export const HAND_RANKS_SOURCE = source('High and low hand rankings', 'rules/hand-rankings');
 
+Object.assign(RULES, EXTRA_RULES);
+
 // Explicit table conventions are separate from the general rules above.
 for (const [variant, page] of Object.entries(RULES)) {
-  if (variant === 'blackjack') continue;
+  if (!['holdem','omaha','draw','stud','horse'].includes(variant)) continue;
   const stakes = variant === 'stud'
     ? 'Every player antes 2 chips; the bring-in is 5. Small bets are 20 and big bets are 40.'
     : variant === 'horse'

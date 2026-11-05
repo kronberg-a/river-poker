@@ -13,7 +13,7 @@ export default function TapCards({cards,label,resetKey,scale=1,availableWidth=28
  <View pointerEvents="none" style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{cards.map(({card,hidden},i)=>{
   const red=['♥','♦'].includes(card.suit);
   return <View key={i} accessibilityLabel={hidden?'Private card':cardText(card)} style={{width:size,height:expanded?size*1.4:29*scale,marginLeft:i?gap:0,backgroundColor:hidden?'#D3C5A8':'#FFFCED',borderWidth:1,borderColor:hidden?'#EBE0C6':'#CEC5AB',borderRadius:expanded?6:3,justifyContent:'center',alignItems:hidden||!expanded?'center':undefined,padding:expanded?5:0,transform:[{rotate:expanded?'0deg':'-4deg'}],boxShadow:expanded?'0 3px 5px #00000045':undefined}}>
-  {hidden?<Text style={{fontSize:expanded?34:10*scale,color:'#557565'}}>✳</Text>:expanded?<><Text style={{fontSize:rankFont,fontWeight:'800',color:red?'#AF4D42':'#283D32'}}>{({14:'A',13:'K',12:'Q',11:'J'} as Record<number,string>)[card.rank]||card.rank}</Text><Text style={{fontSize:suitFont,color:red?'#AF4D42':'#283D32',marginTop:'auto'}}>{card.suit}</Text></>:<Text style={{fontSize:10*scale,fontWeight:'800',color:red?'#AF4D42':'#283D32'}}>{cardText(card)}</Text>}
+  {hidden?<Text style={{fontSize:expanded?34:10*scale,color:'#557565'}}>✳</Text>:expanded?<><Text style={{fontSize:rankFont,fontWeight:'800',color:red?'#AF4D42':'#283D32'}}>{({15:'★',14:'A',13:'K',12:'Q',11:'J'} as Record<number,string>)[card.rank]||card.rank}</Text><Text style={{fontSize:suitFont,color:red?'#AF4D42':'#283D32',marginTop:'auto'}}>{card.suit}</Text></>:<Text style={{fontSize:10*scale,fontWeight:'800',color:red?'#AF4D42':'#283D32'}}>{cardText(card)}</Text>}
   </View>;
  })}</View></Pressable>;
 }

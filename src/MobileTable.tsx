@@ -8,7 +8,7 @@ export default function MobileTable({game,busy,discards,setDiscards,onAction,onN
  const {width}=useWindowDimensions(); const you=game.players[0],done=!!game.result,turn=game.turn===0&&!busy&&!done,draw=game.stage==='Draw',legal=legalActions(game);
  const fmt=(n:number)=>bb?`${Number((n/20).toFixed(1))} BB`:n.toLocaleString();
  const fire=(type:Action['type'],n?:number)=>{onAction(type,n);if(type!=='raise'||(n!==undefined&&n>=Math.min(legal.minRaiseTo,legal.maxRaiseTo)&&n<=legal.maxRaiseTo)){setRaising(false);setAmount('');}};
- const name=({holdem:'Hold’em',omaha:'Omaha',draw:'Five-Card Draw',stud:'Stud',omaha8:'Omaha Hi/Lo',razz:'Razz',stud8:'Stud Hi/Lo'} as const)[game.gameType];
+ const name=({shortdeck:'Short Deck',holdem:'Hold’em',omaha:'Omaha',draw:'Five-Card Draw',stud:'Stud',omaha8:'Omaha Hi/Lo',razz:'Razz',stud8:'Stud Hi/Lo'} as const)[game.gameType];
  return <View style={{gap:10,width:'100%',maxWidth:980,alignSelf:'center'}}>
  <View style={st.row}><View style={{flex:1}}><Text style={st.title}>{name} <Text style={st.sub}>#{game.handNumber}</Text></Text><Text style={st.sub}>{game.stage} · {game.settings.difficulty}</Text></View><Pressable accessibilityRole="switch" accessibilityLabel="Show amounts in big blinds" accessibilityState={{checked:bb}} onPress={()=>setBb(!bb)} style={st.toggle}><Text style={{fontWeight:'700',color:green,fontSize:12}}>{bb?'BB ⇄':'Chips ⇄'}</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={onLeave} style={st.toggle}><Text style={{color:green,fontSize:12}}>Leave</Text></Pressable></View>
  <TableScene game={game} bb={bb} discards={discards} onDiscards={setDiscards} canDraw={draw&&turn}/>

@@ -76,3 +76,12 @@ No Supabase is needed because this version has no accounts, shared records or on
 
 
 Blackjack: six decks shuffled each round, dealer stands on soft 17, 3:2 naturals, hit/stand/double/split, one split maximum, split aces receive one card, no insurance/surrender. Local statistics include completed blackjack rounds. Pot total is pinned separately at the upper right of the poker scene.
+
+
+## Expanded card club
+
+18 games in Poker, Classics and Casino filters. New games: Seka, Preferans, Ochko, Bura, partnership Kozel, 1000, Stoss, Short Deck, Baccarat/Punto Banco, Three Card Poker, Caribbean Stud and Pai Gow Poker. All games (including Blackjack) render the same TableScene, avatars, chips and tap-to-enlarge cards.
+
+Regional variants and house conventions are explicit in the in-app Rulebook, with reference links. Preferans uses closed responsible whist, an uncapped pool session to 48 total pool points and zero-sum running settlement. 1000 supports auctions, talon passing, marriages, barrel and bolts, with optional rospisat/555/golden-set variations off. Kozel is the four-player partnership game, distinct from Bura. Match scores persist between deals during the visit; completed-deal statistics persist on the device. Leaving an unfinished new-game table abandons that deal without recording a result.
+
+Tests cover reduced-deck rankings, the Baccarat drawing tableau, qualification and payout schedules, semi-wild Pai Gow and legal setting, Seka swara conservation, legal trick play, Bura claims, contract limits, Preferans settlements, and complete bot matches. No real-money features or accounts.

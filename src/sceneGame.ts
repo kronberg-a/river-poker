@@ -1,0 +1,5 @@
+import type {Card,Game,Player,Difficulty} from './engine';
+export function sceneGame({hands,stacks,exposed=[],folded=[],bet=[],pot=0,round=1,turn=0,done=false,board=[],names=[],message='',difficulty='medium'}:{hands:Card[][],stacks:number[],exposed?:number[][],folded?:boolean[],bet?:number[],pot?:number,round?:number,turn?:number,done?:boolean,board?:Card[],names?:string[],message?:string,difficulty?:Difficulty}):Game{
+ const players:Player[]=hands.map((cards,id)=>({id,name:names[id]??['You','Milo','Cleo','Atlas','Juno','Remy'][id],human:id===0,stack:stacks[id]??0,cards,exposed:exposed[id]??[],folded:folded[id]??false,allIn:false,bet:bet[id]??0,contributed:bet[id]??0}));
+ return{settings:{variant:'holdem',bots:hands.length-1,difficulty,startingChips:stacks[0]},players,board,deck:[],discards:[],pot,currentBet:0,minRaise:20,turn,stage:'',gameType:'holdem',handNumber:round,dealer:-1,log:[message],pending:[],acted:[],raiseCount:0,lastActionBet:[],street:0,limit:false,bringIn:false,result:done?{summary:message,winners:[],payouts:[]}:undefined};
+}
