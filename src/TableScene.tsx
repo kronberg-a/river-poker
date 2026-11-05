@@ -66,8 +66,8 @@ export function ChipPile({amount,small=false,organized=false}:{amount:number,sma
  let left=Math.max(0,Math.floor(amount));const piles=DENOMS.map(d=>{const count=Math.floor(left/d.value);left%=d.value;return{...d,count}}).filter(d=>d.count).sort((a,b)=>b.value-a.value);
  const size=small?17:25;
  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{flexDirection:'row',alignItems:'flex-end',gap:organized?5:small?3:4,minHeight:size}}>{piles.slice(0,organized?5:small?3:5).map(d=>{
-  const layers=Math.min(d.count,4),rise=small?2:3;
-  return <View key={d.value} style={{alignItems:'center'}}><View style={{width:size,height:size+(layers-1)*rise}}>
+  const layers=Math.min(d.count,4),rise=small?2:3,stackHeight=size+(organized?3:layers-1)*rise;
+  return <View key={d.value} style={{alignItems:'center'}}><View style={{width:size,height:stackHeight}}>
    {Array.from({length:layers},(_,i)=><View key={i} style={{position:'absolute',bottom:i*rise,width:size,height:size,borderRadius:size/2,backgroundColor:d.color,borderWidth:1,borderColor:'#E7DABB',boxShadow:'0 1px 2px #00000060',overflow:'hidden'}}>
     {[0,60,120].map(angle=><View key={angle} style={{position:'absolute',left:0,top:size*.4,width:size,height:size*.17,backgroundColor:'#F0E6CE',transform:[{rotate:`${angle}deg`}]}}/>)}
     <View style={{position:'absolute',left:size*.18,top:size*.18,width:size*.58,height:size*.58,borderRadius:size,backgroundColor:d.color,borderWidth:1,borderColor:'#D7C9A5',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:small?5:7,lineHeight:small?7:9,color:'#FFF5DA',fontWeight:'800'}}>{d.value>=1000?'1K':d.value}</Text></View>
@@ -86,14 +86,15 @@ const positions=(n:number)=>{
 
 function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,large,handNumber}:{player:Player,active:boolean,dealer:boolean,done:boolean,x:number,y:number,sceneWidth:number,sceneHeight:number,reduced:boolean,bb:boolean,large:boolean,handNumber:number}){
  const [cardsExpanded,setCardsExpanded]=useState(false);
- const fly=useRef(new Animated.Value(1)).current;const prev=useRef(player.bet);const [flying,setFlying]=useState(0);
+ const fly=useRef(new Animated.Value(1)).current;const prev=useRef(player.bet);const previousHand=useRef(handNumber);
  useEffect(()=>{
+  if(previousHand.current!==handNumber){previousHand.current=handNumber;prev.current=player.bet;fly.stopAnimation();fly.setValue(1);return;}
   const delta=player.bet-prev.current;prev.current=player.bet;
-  if(reduced){fly.stopAnimation();setFlying(0);return;}
+  if(reduced){fly.stopAnimation();fly.setValue(1);return;}
   if(delta<=0)return;
-  fly.stopAnimation();setFlying(delta);fly.setValue(0);
-  Animated.timing(fly,{toValue:1,duration:520,delay:240,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'}).start(({finished})=>{if(finished)setFlying(0)});
- },[player.bet,reduced,fly]);
+  fly.stopAnimation();fly.setValue(0);
+  Animated.timing(fly,{toValue:1,duration:420,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}).start();
+ },[player.bet,handNumber,reduced,fly]);
  useEffect(()=>()=>fly.stopAnimation(),[fly]);
  const width=large?134:91,scale=large?.95:.65;
  const show=done&&!player.folded,exposed=player.exposed;
@@ -102,8 +103,7 @@ function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,l
  <View style={[t.nameplate,active&&{borderColor:'#E9C574'},large&&{paddingHorizontal:12}]}><Text numberOfLines={1} style={[t.seatName,large&&{fontSize:13}]}>{player.name}{dealer?'  D':''}</Text><Text accessibilityLabel={`${player.name} has ${player.stack} chips`} style={[t.chipAmount,large&&{fontSize:15}]}>{player.stack.toLocaleString()}<Text style={{fontSize:8,color:'#BFCBBE'}}> chips</Text></Text>{bb&&<Text style={t.bb}>{Number((player.stack/20).toFixed(1))} BB</Text>}</View>
  <View style={{alignItems:'center',marginTop:3}}><ChipPile amount={player.stack} small={!large}/></View>
  {!player.folded&&<TapCards cards={player.cards.map((card,i)=>({card,hidden:!show&&!exposed.includes(i)}))} label={`${player.name}'s cards`} resetKey={handNumber} scale={large?1:.7} availableWidth={Math.min(280,sceneWidth-24)} anchor={x<30?'left':x>70?'right':'center'} onExpandedChange={setCardsExpanded}/>}
- {player.folded?<Text style={t.folded}>FOLDED</Text>:player.allIn?<Text style={t.betAmount}>ALL IN</Text>:player.bet>0?<View style={{flexDirection:'row',alignItems:'center',gap:3,marginTop:2}}><ChipPile amount={player.bet} small/><Text accessibilityLabel={`${player.name} bet ${player.bet} chips`} style={t.betAmount}>{player.bet.toLocaleString()}</Text></View>:null}
- {flying>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:large?110:85,opacity:fly.interpolate({inputRange:[0,.15,.8,1],outputRange:[0,1,1,0]}),transform:[{translateX:fly.interpolate({inputRange:[0,1],outputRange:[0,(50-x)*sceneWidth/100]})},{translateY:fly.interpolate({inputRange:[0,1],outputRange:[0,(50-y)*sceneHeight/100-65]})}]}}><ChipPile amount={flying} small/><Text style={t.betAmount}>{flying.toLocaleString()}</Text></Animated.View>}
+ {player.folded?<Text style={t.folded}>FOLDED</Text>:player.allIn?<Text style={t.betAmount}>ALL IN</Text>:player.bet>0?<Animated.View style={{flexDirection:'row',alignItems:'center',gap:3,marginTop:2,transform:[{scale:fly.interpolate({inputRange:[0,.45,1],outputRange:[1,1.08,1]})}]}}><ChipPile amount={player.bet} small/><Text accessibilityLabel={`${player.name} bet ${player.bet} chips`} style={t.betAmount}>{player.bet.toLocaleString()}</Text></Animated.View>:null}
  </View>;
 }
 
