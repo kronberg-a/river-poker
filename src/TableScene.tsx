@@ -56,7 +56,7 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  {frontal&&<><View style={[a.eye,{left:16+gaze,top:21}]}/><View style={[a.eye,{left:27+gaze,top:21}]}/><View style={{position:'absolute',left:22+gaze,top:24,width:3,height:4,borderRadius:2,backgroundColor:'#624533',opacity:.35}}/><View style={{position:'absolute',left:20,top:31,width:7,height:1,borderRadius:1,backgroundColor:'#634233',opacity:.5}}/></>}
  </>:<><View style={[a.face,{backgroundColor:look.skin}]}/><View style={[a.nose,{backgroundColor:look.skin}]}/><View style={[a.ear,{backgroundColor:look.skin}]}/><View style={[a.hair,{backgroundColor:look.hair,borderBottomRightRadius:look.long?4:14}]}/><View style={{position:'absolute',left:8,top:10,width:8,height:19,borderRadius:4,backgroundColor:look.hair}}/><View style={a.eye}/></>}
  </Animated.View>
- <AvatarArm shoulder={frontal?{x:30,y:48}:{x:35,y:49}} rest={frontal?{x:36,y:76}:{x:55,y:74}} reach={frontal?{x:36,y:76}:{x:55,y:74}} bend={1} motion={hand} skin={look.skin} shirt={look.shirt} far/>
+ {frontal&&<AvatarArm shoulder={{x:30,y:48}} rest={{x:36,y:76}} reach={{x:36,y:76}} bend={1} motion={hand} skin={look.skin} shirt={look.shirt} far/>}
  <AvatarArm shoulder={frontal?{x:54,y:48}:{x:48,y:47}} rest={frontal?{x:48,y:76}:{x:61,y:71}} reach={frontal?{x:54,y:83}:{x:78,y:67}} bend={frontal?-1:1} motion={hand} skin={look.skin} shirt={look.shirt}/>
  </View></View>;
 }
