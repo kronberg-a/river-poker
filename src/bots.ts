@@ -24,9 +24,9 @@ export function chooseDiscards(cards:Card[],difficulty:Difficulty='hard'):number
 }
 
 /** Exact fractional share of a simulated multiway showdown, including ties and lows. */
-export function showdownShare(type:Game['gameType'],hands:Card[][],board:Card[]):number{
+export function showdownShare(type:Game['gameType'],hands:Card[][],board:Card[],tripsOverStraight=false):number{
  if(type==='razz'){const lows=hands.map(h=>evaluateRazz(h));const best=lows.reduce((a,b)=>compare(a,b)<0?a:b);const tied=lows.map((v,i)=>compare(v,best)===0?i:-1).filter(i=>i>=0);return tied.includes(0)?1/tied.length:0;}
- const omaha=type==='omaha'||type==='omaha8';const high=hands.map(h=>type==='shortdeck'?evaluateShort(h,board):evaluateHigh(h,board,omaha));const best=high.reduce((a,b)=>compare(a,b)>0?a:b);const winners=high.map((v,i)=>compare(v,best)===0?i:-1).filter(i=>i>=0);const highShare=winners.includes(0)?1/winners.length:0;
+ const omaha=type==='omaha'||type==='omaha8';const high=hands.map(h=>type==='shortdeck'?evaluateShort(h,board,tripsOverStraight):evaluateHigh(h,board,omaha));const best=high.reduce((a,b)=>compare(a,b)>0?a:b);const winners=high.map((v,i)=>compare(v,best)===0?i:-1).filter(i=>i>=0);const highShare=winners.includes(0)?1/winners.length:0;
  if(type!=='omaha8'&&type!=='stud8')return highShare;
  const lows=hands.map(h=>evaluateLow(h,board,omaha));const qualified=lows.filter((x):x is number[]=>x!==null);if(!qualified.length)return highShare;
  const bestLow=qualified.reduce((a,b)=>compare(a,b)<0?a:b);const lowWinners=lows.map((v,i)=>v&&compare(v,bestLow)===0?i:-1).filter(i=>i>=0);
@@ -57,7 +57,7 @@ export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials
   const take=()=>deck.pop()!;const mine=[...p.cards];while(stud&&mine.length<7)mine.push(take());
   const hands=[mine];
   for(const q of opponents){
-   const count=stud?7:omaha?4:g.gameType==='draw'?5:2;let cards=q.exposed.map(i=>q.cards[i]);
+   const count=stud?7:omaha?p.cards.length:g.gameType==='draw'?5:2;let cards=q.exposed.map(i=>q.cards[i]);
    // Continued-action ranges on hard: resample complete hidden holdings, without
    // consulting what this opponent was actually dealt. Rejected cards return.
    for(let attempt=0;attempt<=profile.rangeAttempts;attempt++){
@@ -72,7 +72,7 @@ export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials
   }
   const board=[...g.board];if(!stud&&g.gameType!=='draw')while(board.length<5)board.push(take());
   if(g.gameType==='draw'&&g.stage==='Before draw'){const recycled:Card[]=[];for(const h of hands){const indexes=chooseDiscards(h,'hard'),removed=indexes.map(i=>h[i]);for(const i of indexes){if(!deck.length)deck.push(...recycled.splice(0));h[i]=take();}recycled.push(...removed);}}
-  equity+=showdownShare(g.gameType,hands,board);
+  equity+=showdownShare(g.gameType,hands,board,g.settings.ruleVariant==='trips');
  }
  return equity/samples;
 }
