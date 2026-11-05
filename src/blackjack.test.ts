@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deal,play,total,canDouble,canSplit,shoe} from './blackjack.ts';
+import type {Card} from './engine.ts';
+const cards=(r:number[]):Card[]=>r.map(rank=>({rank,suit:'♠'}));
+const rig=(draws:number[])=>cards(draws).reverse();
+test('aces adjust without busting and six-deck shoe has 312 cards',()=>{assert.deepEqual(total(cards([14,14,9])),{value:21,soft:true});assert.deepEqual(total(cards([14,6,10])),{value:17,soft:false});assert.equal(shoe().length,312)});
+test('natural blackjack pays 3:2 including half chips; dealer blackjack and ties settle immediately',()=>{const g=deal(100,3,1,rig([14,9,13,7]));assert.equal(g.bank,104.5);assert.equal(g.finished,true);assert.equal(deal(100,10,1,rig([14,14,13,12])).bank,100);assert.equal(deal(100,10,1,rig([10,14,9,12])).bank,90)});
+test('dealer stands on soft 17, ties push, bust loses',()=>{let g=deal(100,10,1,rig([10,14,7,6,10]));g=play(g,'stand');assert.equal(g.dealer.length,2);assert.equal(g.bank,100);g=deal(100,10,1,rig([10,10,6,6,10]));g=play(g,'hit');assert.equal(g.bank,90);assert.equal(g.hands[0].outcome,'Bust')});
+test('double takes exactly one card and locks further actions',()=>{let g=deal(100,10,1,rig([5,10,6,7,10]));assert.ok(canDouble(g));g=play(g,'double');assert.equal(g.hands[0].bet,20);assert.equal(g.hands[0].cards.length,3);assert.equal(g.bank,120);assert.throws(()=>play(g,'hit'))});
+test('split aces stand after one card each; split 21 pays even money',()=>{let g=deal(100,10,1,rig([14,10,14,7,10,9]));assert.ok(canSplit(g));g=play(g,'split');assert.ok(g.finished);assert.equal(g.bank,120);assert.equal(g.hands.length,2);assert.equal(g.hands[0].payout,20);assert.ok(g.hands.every(h=>h.cards.length===2))});
+test('split hands advance in order, reject re-split and unfunded wagers',()=>{let g=deal(30,10,1,rig([8,10,8,7,3,2,10]));g=play(g,'split');assert.equal(g.active,0);assert.ok(!canSplit(g));g=play(g,'stand');assert.equal(g.active,1);g=play(g,'double');assert.ok(g.finished);assert.equal(g.bank,40);assert.throws(()=>deal(10,11));assert.throws(()=>deal(10,2.5));g=deal(10,10,1,rig([8,10,8,7]));assert.ok(!canDouble(g));assert.ok(!canSplit(g))});

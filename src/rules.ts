@@ -10,7 +10,16 @@ const source = (label: string, path: string) => ({ label, url: `https://www.poke
 const actions = { title: 'Your actions', text: 'Check passes the action when you owe nothing. Call matches the current bet, or commits your remaining chips if you cannot cover it. Fold gives up this hand and its committed chips. Bet opens the betting; raise increases the current bet. The table shows legal amounts. A round ends when every remaining player has responded and matched the bet, or is all-in.' };
 const showdown = { title: 'Winning, ties & all-ins', text: 'If everyone else folds, the last player wins without showing. Otherwise compare five-card hands at showdown. Higher ranks win; compare the relevant ranks and then kickers in descending order. Suits never break a showdown tie. Identical best hands share the pot. An all-in player can win only the pot covered by their contribution; further wagers form side pots. No chips are charged as rake.' };
 
-export const RULES: Record<'holdem' | 'omaha' | 'draw' | 'stud' | 'horse', RulePage> = {
+export const RULES: Record<'holdem' | 'omaha' | 'draw' | 'stud' | 'horse' | 'blackjack', RulePage> = {
+  blackjack: {
+    title:'Blackjack',subtitle:'You against the dealer. Get closer to 21 without going over.',
+    sections:[
+      {title:'Cards and the deal',text:'Six standard decks, freshly shuffled each round. Number cards count at face value; J, Q, K count as 10. An ace counts as 1 or 11, whichever gives the best total without busting. You and the dealer receive two cards; one dealer card stays hidden. The dealer checks immediately for a two-card blackjack.'},
+      {title:'Actions and splits',text:'Hit takes another card. Stand ends your hand. Double on your first two cards: add your original bet, receive exactly one card and stand. An identical-rank pair can split once into two hands with equal bets. Play each hand in turn; doubling after a split is allowed. Split aces receive exactly one additional card each and stand. No re-splitting, insurance, surrender or side bets.'},
+      {title:'Dealer and payouts',text:'The dealer draws below 17 and stands on all 17s, including soft 17. Busting over 21 loses immediately, even if the dealer also busts. An unsplit two-card 21 is blackjack and beats any other 21. Blackjack pays 3:2 profit, other wins 1:1, ties push and return the wager. Split-hand 21 pays 1:1. Half-chip payouts remain in your balance. Minimum bet 2 whole virtual chips, up to your available balance.'},
+      {title:'Stacks and statistics',text:'Carry stacks keeps your balance between rounds; turning it off restores the selected starting stack for each round. When your balance is below 2 you can refill virtual chips. Statistics record one completed round, combining split-hand net results. A winning round flag means at least one hand won; pushes do not count as wins. Dealer behavior follows fixed rules and has no difficulty setting.'}
+    ],sources:[{label:'Bicycle — Blackjack fundamentals (River house rules above apply)',url:'https://bicyclecards.com/how-to-play/blackjack/'}]
+  },
   holdem: {
     title: "Texas Hold’em",
     subtitle: 'Two private cards. Five shared cards. No-limit betting.',
@@ -95,6 +104,7 @@ export const HAND_RANKS_SOURCE = source('High and low hand rankings', 'rules/han
 
 // Explicit table conventions are separate from the general rules above.
 for (const [variant, page] of Object.entries(RULES)) {
+  if (variant === 'blackjack') continue;
   const stakes = variant === 'stud'
     ? 'Every player antes 2 chips; the bring-in is 5. Small bets are 20 and big bets are 40.'
     : variant === 'horse'

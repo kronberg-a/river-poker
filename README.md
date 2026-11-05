@@ -73,3 +73,6 @@ Keep each change small. Describe the intended behavior, ask Codex to implement i
 No Supabase is needed because this version has no accounts, shared records or online multiplayer.
 
 
+
+
+Blackjack: six decks shuffled each round, dealer stands on soft 17, 3:2 naturals, hit/stand/double/split, one split maximum, split aces receive one card, no insurance/surrender. Local statistics include completed blackjack rounds. Pot total is pinned separately at the upper right of the poker scene.
