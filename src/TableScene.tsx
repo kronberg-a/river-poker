@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,Easing,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import YourCards from './YourCards';
 import TapCards from './TapCards';
+import AvatarArm from './AvatarArms';
 import {cardText,type Card,type Game,type Player} from './engine';
 
 const PEOPLE=[
@@ -25,25 +26,28 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  const look=PEOPLE[id%PEOPLE.length],head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current;
  const previousGesture=useRef(gesture);
  useEffect(()=>{
-  head.stopAnimation();head.setValue(0);if(reduced)return;
-  const idle=Animated.loop(Animated.sequence([Animated.delay(3200+id*430),Animated.timing(head,{toValue:.45,duration:900,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:1100,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]));
-  const glance=Animated.sequence([Animated.timing(head,{toValue:1,duration:280,easing:Easing.out(Easing.quad),useNativeDriver:Platform.OS!=='web'}),Animated.delay(180),Animated.timing(head,{toValue:0,duration:520,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]);
-  const motion=active?Animated.sequence([glance,idle]):idle;motion.start();return()=>motion.stop();
- },[active,reduced,id,head]);
+  if(reduced){head.stopAnimation();head.setValue(0);return;}
+  if(!active||folded)return;
+  head.stopAnimation();
+  Animated.sequence([Animated.timing(head,{toValue:1,duration:230,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:380,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]).start();
+ },[active,reduced,folded,head]);
  useEffect(()=>{
   const previous=previousGesture.current;previousGesture.current=gesture;
-  hand.stopAnimation();hand.setValue(0);if(reduced||previous===gesture)return;
-  const oldBet=Number(previous.split(':')[0]),newBet=Number(gesture.split(':')[0]);
-  const reach=newBet>oldBet?1:folded?.25:gesture.split(':')[2]!==previous.split(':')[2]?.4:0;
+  if(reduced){hand.stopAnimation();hand.setValue(0);return;}
+  if(previous===gesture)return;
+  const old=previous.split(':'),next=gesture.split(':');
+  const reach=Number(next[0])>Number(old[0])?1:folded&&old[1]==='false'?.18:next[2]!==old[2]?.2:0;
   if(!reach)return;
-  const motion=Animated.sequence([Animated.timing(hand,{toValue:reach,duration:340,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'}),Animated.delay(140),Animated.timing(hand,{toValue:0,duration:480,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'})]);motion.start();return()=>motion.stop();
+  hand.stopAnimation();
+  Animated.sequence([Animated.timing(hand,{toValue:reach,duration:300,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.delay(100),Animated.timing(hand,{toValue:0,duration:420,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]).start();
  },[gesture,reduced,folded,hand]);
+ useEffect(()=>()=>{head.stopAnimation();hand.stopAnimation()},[head,hand]);
  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:84*scale,height:88*scale,opacity:folded?.8:1}}><View style={{width:84,height:88,position:'absolute',left:(84*scale-84)/2,top:(88*scale-88)/2,transform:[{scale},{scaleX:facing==='left'?-1:1}]}}>
  <View style={[a.chair,{backgroundColor:'#283731'}]}/>
  {look.long&&<View style={{position:'absolute',left:27,top:12,width:28,height:42,borderRadius:15,backgroundColor:look.hair}}/>}
  <View style={[a.torso,{backgroundColor:look.shirt}]}/>
  <View style={[a.neck,{backgroundColor:look.skin}]}/>
- <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:head.interpolate({inputRange:[0,1],outputRange:folded?['4deg','5deg']:back?['0deg','-2deg']:['0deg','2deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,active?1.2:.5]})}]}}>
+ <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:head.interpolate({inputRange:[0,1],outputRange:folded?['2deg','2deg']:back?['0deg','-1deg']:['0deg','1deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,.8]})}]}}>
  {frontal||back?<>
  <View style={{position:'absolute',left:7,top:17,width:28,height:9,borderRadius:5,backgroundColor:look.skin}}/>
  <View style={[a.face,{left:10,backgroundColor:look.skin}]}/>
@@ -52,13 +56,8 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  {frontal&&<><View style={[a.eye,{left:16+gaze,top:21}]}/><View style={[a.eye,{left:27+gaze,top:21}]}/><View style={{position:'absolute',left:22+gaze,top:24,width:3,height:4,borderRadius:2,backgroundColor:'#624533',opacity:.35}}/><View style={{position:'absolute',left:20,top:31,width:7,height:1,borderRadius:1,backgroundColor:'#634233',opacity:.5}}/></>}
  </>:<><View style={[a.face,{backgroundColor:look.skin}]}/><View style={[a.nose,{backgroundColor:look.skin}]}/><View style={[a.ear,{backgroundColor:look.skin}]}/><View style={[a.hair,{backgroundColor:look.hair,borderBottomRightRadius:look.long?4:14}]}/><View style={{position:'absolute',left:8,top:10,width:8,height:19,borderRadius:4,backgroundColor:look.hair}}/><View style={a.eye}/></>}
  </Animated.View>
- <Animated.View style={{position:'absolute',left:51,top:46,width:0,height:0,transform:[{rotate:hand.interpolate({inputRange:[0,1],outputRange:back?['-20deg','-35deg']:frontal?['-15deg','-7deg']:['-15deg','-50deg']})}]}}>
- <View style={{position:'absolute',left:-7,top:0,width:15,height:23,borderRadius:8,backgroundColor:look.shirt}}/>
- <Animated.View style={{position:'absolute',left:0,top:20,width:0,height:0,transform:[{rotate:hand.interpolate({inputRange:[0,1],outputRange:back?['-105deg','-110deg']:frontal?['65deg','-12deg']:['40deg','-30deg']})}]}}>
- <View style={{position:'absolute',left:-5.5,top:-3,width:11,height:26,borderRadius:6,backgroundColor:look.skin}}/>
- <View style={{position:'absolute',left:-7,top:17,width:14,height:12,borderRadius:6,backgroundColor:look.skin}}/>
- </Animated.View></Animated.View>
- <View style={{position:'absolute',left:23,top:back?58:58,width:12,height:27,borderRadius:7,backgroundColor:look.skin,transform:[{rotate:back?'20deg':'24deg'}]}}/>{!back&&<View style={{position:'absolute',left:30,top:76,width:17,height:10,borderRadius:6,backgroundColor:look.skin}}/>}
+ <AvatarArm shoulder={frontal?{x:30,y:48}:{x:35,y:49}} rest={frontal?{x:36,y:76}:{x:55,y:74}} reach={frontal?{x:36,y:76}:{x:55,y:74}} bend={1} motion={hand} skin={look.skin} shirt={look.shirt} far/>
+ <AvatarArm shoulder={frontal?{x:54,y:48}:{x:48,y:47}} rest={frontal?{x:48,y:76}:{x:61,y:71}} reach={frontal?{x:54,y:83}:{x:78,y:67}} bend={frontal?-1:1} motion={hand} skin={look.skin} shirt={look.shirt}/>
  </View></View>;
 }
 
@@ -88,7 +87,14 @@ const positions=(n:number)=>{
 function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,large,handNumber}:{player:Player,active:boolean,dealer:boolean,done:boolean,x:number,y:number,sceneWidth:number,sceneHeight:number,reduced:boolean,bb:boolean,large:boolean,handNumber:number}){
  const [cardsExpanded,setCardsExpanded]=useState(false);
  const fly=useRef(new Animated.Value(1)).current;const prev=useRef(player.bet);const [flying,setFlying]=useState(0);
- useEffect(()=>{const delta=player.bet-prev.current;prev.current=player.bet;if(delta<=0||reduced)return;setFlying(delta);fly.setValue(0);const movement=Animated.timing(fly,{toValue:1,duration:780,delay:180,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'});movement.start(({finished})=>{if(finished)setFlying(0)});return()=>movement.stop()},[player.bet,reduced,fly]);
+ useEffect(()=>{
+  const delta=player.bet-prev.current;prev.current=player.bet;
+  if(reduced){fly.stopAnimation();setFlying(0);return;}
+  if(delta<=0)return;
+  fly.stopAnimation();setFlying(delta);fly.setValue(0);
+  Animated.timing(fly,{toValue:1,duration:520,delay:240,easing:Easing.inOut(Easing.cubic),useNativeDriver:Platform.OS!=='web'}).start(({finished})=>{if(finished)setFlying(0)});
+ },[player.bet,reduced,fly]);
+ useEffect(()=>()=>fly.stopAnimation(),[fly]);
  const width=large?134:91,scale=large?.95:.65;
  const show=done&&!player.folded,exposed=player.exposed;
  return <View style={{position:'absolute',left:`${x}%`,top:`${y}%`,width,marginLeft:-width/2,alignItems:'center',zIndex:cardsExpanded?20:5}}>
