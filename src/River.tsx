@@ -8,6 +8,9 @@ import { RULES, HAND_RANKS } from './rules';
 import MobileTable from './MobileTable';
 import BlackjackTable from './BlackjackTable';
 import ExtraTable from './ExtraTable';
+import {AppearanceProvider,useCardSkin} from './Appearance';
+import CardArtwork from './CardArtwork';
+import SkinsScreen from './SkinsScreen';
 import {EXTRA_MODES,isExtra,isCasino,fixedSeats,type ClubKind,type ExtraKind} from './extraGames';
 
 const C={bg:'#F6F4EF',paper:'#FFFFFF',ink:'#252B29',muted:'#737B75',line:'#E1E4DC',green:'#244D3C',mint:'#E5EDE5',gold:'#D9A642',red:'#B44C43'};
@@ -27,15 +30,16 @@ function Button({title,onPress,secondary=false,disabled=false,small=false}:{titl
  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({pressed})=>[s.button,secondary&&s.secondary,small&&{paddingVertical:10,paddingHorizontal:17},disabled&&{opacity:.35},pressed&&{opacity:.75}]}><Text style={[s.buttonText,secondary&&{color:C.ink}]}>{title}</Text></Pressable>;
 }
 function Card({card,hidden=false,small=false,selected=false,onPress}:{card:PokerCard,hidden?:boolean,small?:boolean,selected?:boolean,onPress?:()=>void}){
+ const theme=useCardSkin();
  const rank=({14:'A',13:'K',12:'Q',11:'J'} as Record<number,string>)[card.rank]||card.rank;const red=['♥','♦'].includes(card.suit);
- return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} accessibilityLabel={hidden?'Face-down card':`${rank} ${card.suit}${selected?', discard selected':''}`} style={[s.card,small&&s.cardSmall,hidden&&s.cardBack,selected&&{borderColor:C.gold,borderWidth:3,transform:[{translateY:-8}]}]}>
- {hidden?<Text style={{color:'#B7C7AF',fontSize:small?20:30}}>✳</Text>:<><Text style={{fontSize:small?16:23,fontWeight:'700',color:red?C.red:C.ink,alignSelf:'flex-start'}}>{rank}</Text><Text style={{color:red?C.red:C.ink,fontSize:small?22:31,alignSelf:'flex-end'}}>{card.suit}</Text></>}
+ return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} accessibilityLabel={hidden?'Face-down card':`${rank} ${card.suit}${selected?', discard selected':''}`} style={[s.card,small&&s.cardSmall,hidden&&s.cardBack,selected&&{borderColor:C.gold,borderWidth:3,transform:[{translateY:-8}]},{backgroundColor:hidden?theme.back:theme.face,borderColor:theme.border}]}>
+ <CardArtwork card={card} width={small?34:58} height={small?49:82} hidden={hidden}/>
  </Pressable>;
 }
-export default function App(){return <SafeAreaProvider><River/></SafeAreaProvider>}
+export default function App(){return <AppearanceProvider><SafeAreaProvider><River/></SafeAreaProvider></AppearanceProvider>}
 function River(){
  const {width}=useWindowDimensions();const mobile=width<760;
- const [tab,setTab]=useState<'play'|'rules'|'stats'>('play');const [variant,setVariant]=useState<ClubKind>('holdem');
+ const [tab,setTab]=useState<'play'|'rules'|'stats'|'skins'>('play');const [variant,setVariant]=useState<ClubKind>('holdem');
  const [ruleVariant,setRuleVariant]=useState<ClubKind>('holdem');const [difficulty,setDifficulty]=useState<Difficulty>('medium');const [bots,setBots]=useState(3);const [chips,setChips]=useState(1000);const [carry,setCarry]=useState(true);const [customChips,setCustomChips]=useState(false);const [chipInput,setChipInput]=useState('1000');
  const [extra,setExtra]=useState<ExtraKind|null>(null);const [category,setCategory]=useState<'poker'|'classics'|'casino'>('poker');
  const [blackjack,setBlackjack]=useState(false);
@@ -55,9 +59,10 @@ function River(){
  const nav=(t:typeof tab)=>{setTab(t);setError('')};const wins=history.filter(h=>h.win).length;const net=history.reduce((a,h)=>a+h.net,0);const rule=RULES[ruleVariant];
  return <SafeAreaView style={{flex:1,backgroundColor:C.bg}}><StatusBar style="dark"/><View style={s.header}><View style={[s.headerInner,mobile&&{paddingHorizontal:16,height:60}]}>
  <Pressable onPress={()=>nav('play')} style={s.brand}><View style={s.brandMark}><Text style={{color:C.gold,fontSize:25}}>♠</Text></View><Text style={s.brandText}>river<Text style={{color:C.gold}}>.</Text></Text></Pressable>
- <View style={[s.row,{gap:mobile?18:30}]}>{(['play','rules','stats'] as const).map(t=><Pressable accessibilityRole="tab" accessibilityState={{selected:tab===t}} key={t} onPress={()=>nav(t)} style={[s.nav,mobile&&{height:60},tab===t&&s.navActive]}><Text style={{color:tab===t?C.ink:C.muted,fontWeight:tab===t?'700':'500',fontSize:14}}>{t==='play'?'Play':t==='rules'?'Rulebook':'Statistics'}</Text></Pressable>)}</View>
+ <View style={[s.row,{gap:mobile?11:30}]}>{(['play','rules','stats','skins'] as const).map(t=><Pressable accessibilityRole="tab" accessibilityState={{selected:tab===t}} key={t} onPress={()=>nav(t)} style={[s.nav,mobile&&{height:60},tab===t&&s.navActive]}><Text style={{color:tab===t?C.ink:C.muted,fontWeight:tab===t?'700':'500',fontSize:mobile?12:14}}>{t==='play'?'Play':t==='rules'?'Rulebook':t==='skins'?'Skins':'Statistics'}</Text></Pressable>)}</View>
  {!mobile&&<View style={s.pill}><View style={s.dot}/><Text style={s.small}>Just you. No real money.</Text></View>}</View></View>
  <ScrollView contentContainerStyle={{flexGrow:1}}><View style={[s.container,mobile&&{paddingHorizontal:14,paddingTop:12}]}>
+ {tab==='skins'&&<SkinsScreen/>}
  {storageError?<Text style={s.notice}>{storageError}</Text>:null}
  {tab==='play'&&!game&&!blackjack&&!extra&&<>
  {mobile?<View style={{marginBottom:4}}><Text style={[s.sectionTitle,{fontSize:25}]}>Your table. Your game.</Text><Text style={[s.small,{marginTop:4}]}>18 card games · No real money · No sign-up</Text></View>:<View style={[s.hero,mobile&&{flexDirection:'column',gap:26}]}><View style={{flex:1,paddingTop:10}}><Text style={s.eyebrow}>YOUR SEAT IS ALWAYS OPEN</Text><Text style={[s.heroTitle,mobile&&{fontSize:46,lineHeight:51}]}>Good cards.{'\n'}Better company.</Text><Text style={[s.body,{maxWidth:390,marginTop:18,lineHeight:25}]}>Your own little card club. Find your game, challenge the bots, and get a little better with every hand.</Text><View style={[s.row,{marginTop:25,gap:8,flexWrap:'wrap'}]}><Text style={s.feature}>✓  18 ways to play</Text><Text style={s.feature}>✓  No sign-up</Text><Text style={s.feature}>✓  Always free</Text></View></View>

@@ -3,6 +3,8 @@ import {View,Text,Pressable,TextInput,StyleSheet} from 'react-native';
 import type {Card,Difficulty} from './engine';
 import {cardText} from './engine';
 import TableScene from './TableScene';
+import {useCardSkin} from './Appearance';
+import CardArtwork from './CardArtwork';
 import {sceneGame} from './sceneGame';
 import {type ExtraKind,isCasino,titleOf} from './extraGames';
 import {casinoDeal,casinoPlay,ochkoTotal,baccaratTotal,houseWay,type CasinoGame} from './casino';
@@ -13,6 +15,7 @@ const clone=<T,>(x:T):T=>JSON.parse(JSON.stringify(x));
 export default function ExtraTable({kind,startingChips,carry,bots,difficulty,onLeave,onResult}:{kind:ExtraKind,startingChips:number,carry:boolean,bots:number,difficulty:Difficulty,onLeave:()=>void,onResult:(net:number,win:boolean)=>void}){
  const [state,setState]=useState<State|null>(null),[bet,setBet]=useState('20'),[choice,setChoice]=useState(kind==='stoss'?'14':'player'),[selected,setSelected]=useState<number[]>([]),[bid,setBid]=useState(''),[error,setError]=useState(''),[notes,setNotes]=useState(false);
  const recorded=useRef(new Set<number>()),timer=useRef<ReturnType<typeof setTimeout>|null>(null);const current=useRef<State|null>(null),[busy,setBusy]=useState(false);
+ const cardTheme=useCardSkin();
  const casino=isCasino(kind),seka=kind==='seka',cg=casino?state as CasinoGame|null:null,sg=seka?state as Seka|null:null,tg=!casino&&!seka?state as TrickGame|null:null;
  const [bank,setBank]=useState(startingChips);const done=state?.done??true,turn=!state||done?false:casino?true:(state as Seka|TrickGame).turn===0&&!busy;
  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[]);
@@ -22,7 +25,7 @@ export default function ExtraTable({kind,startingChips,carry,bots,difficulty,onL
  const act=(f:(g:any)=>State)=>{if(busy)return;try{if(!current.current)return;setError('');const g=f(clone(current.current));advance(g)}catch(e){setError((e as Error).message)}};
  const start=()=>{try{setError('');const round=(state?.round??0)+1;if(casino){advance(casinoDeal(kind as any,carry?bank:startingChips,Number(bet),round,choice));return;}if(seka){const s=sg&&carry?sg.stacks:Array.from({length:bots+1},()=>startingChips);advance(sekaDeal(s,round,difficulty));return;}const previous=tg&&!tg.matchDone?tg:undefined;advance(trickDeal(kind as TrickKind,round,previous,difficulty));}catch(e){setError((e as Error).message)}};
  const select=(i:number)=>setSelected(a=>a.includes(i)?a.filter(n=>n!==i):[...a,i]);
- const cardPicker=(cards:Card[],legal?:number[])=> <View style={s.cardRow}>{cards.map((c,i)=><Pressable accessibilityRole="checkbox" accessibilityLabel={`Select card ${i+1}: ${cardText(c)}`} accessibilityState={{checked:selected.includes(i)}} disabled={!!legal&&!legal.includes(i)} key={i} onPress={()=>select(i)} style={[s.card,selected.includes(i)&&{borderColor:'#D9A642',borderWidth:3,transform:[{translateY:-4}]},legal&&!legal.includes(i)&&{opacity:.35}]}><Text style={{fontSize:16,fontWeight:'800',color:['♥','♦'].includes(c.suit)?'#AC493E':'#253B2F'}}>{c.rank===15?'★':cardText(c)}</Text></Pressable>)}</View>;
+ const cardPicker=(cards:Card[],legal?:number[])=> <View style={s.cardRow}>{cards.map((c,i)=><Pressable accessibilityRole="checkbox" accessibilityLabel={`Select card ${i+1}: ${cardText(c)}`} accessibilityState={{checked:selected.includes(i)}} disabled={!!legal&&!legal.includes(i)} key={i} onPress={()=>select(i)} style={[s.card,{width:40,backgroundColor:cardTheme.face,borderColor:cardTheme.border},selected.includes(i)&&{borderColor:'#D9A642',borderWidth:3,transform:[{translateY:-4}]},legal&&!legal.includes(i)&&{opacity:.35}]}><CardArtwork card={c} width={40} height={55}/></Pressable>)}</View>;
  let hands:Card[][]=[[],[]],stacks=[bank,startingChips],exposed:number[][]=[],folded:boolean[]=[],bets:number[]=[],pot=0,board:Card[]=[],message='',house:number|undefined=casino?1:undefined,counter=casino?'YOUR WAGER':'IN THE POT';
  if(cg){hands=[cg.mine,cg.dealer];stacks=[cg.bank,0];exposed=[[],kind==='caribbean'||kind==='ochko'?[0]:kind==='stoss'?cg.dealer.map((_,i)=>i):[]];bets=[cg.committed,0];pot=cg.committed;message=cg.done?cg.message:kind==='ochko'?`Your total ${ochkoTotal(cg.mine)}`:kind==='paigow'?'Set a two-card front and five-card back':kind==='stoss'?'BANK is first · PLAYER second':'Play or fold';house=1;counter='YOUR WAGER';}
  else if(sg){hands=sg.hands;stacks=sg.stacks;folded=sg.folded;bets=sg.paid;pot=sg.pot;message=sg.message;}

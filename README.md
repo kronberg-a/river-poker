@@ -88,3 +88,6 @@ Tests cover reduced-deck rankings, the Baccarat drawing tableau, qualification a
 
 
 During single-card trick play (1000, Preferans and partnership Kozel), the on-table hand expands automatically for your turn. Double-tap an enabled card within 400 ms to play it; a single tap only highlights it. Illegal cards are disabled, and the current hand/turn are revalidated before every play. Cards shrink after your turn. Bura also supports direct double-tap when playing a single card, while retaining its multi-card selection controls.
+
+
+The Skins tab offers Classic, Royal Court and Midnight decks plus Club, Ceramic and Gilded chip sets. Royal Court and Midnight include code-native king, queen and jack portraits. Card faces, backs, card-selection controls and denomination chips share the selected skins in all games. Preferences persist separately from statistics under river-appearance-v1.

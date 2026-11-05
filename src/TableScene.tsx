@@ -3,6 +3,7 @@ import {AccessibilityInfo,Animated,Easing,Platform,StyleSheet,Text,View,useWindo
 import YourCards,{type TableHandPlay} from './YourCards';
 import TapCards from './TapCards';
 import AvatarArm from './AvatarArms';
+import {useAppearance,CHIP_SKINS} from './Appearance';
 import {cardText,type Card,type Game,type Player} from './engine';
 
 const PEOPLE=[
@@ -70,15 +71,17 @@ export function BlackjackDealer({round,cards,finished}:{round:number,cards:numbe
 }
 
 const DENOMS=[{value:1000,color:'#303B39'},{value:100,color:'#314D47'},{value:25,color:'#A2674B'},{value:5,color:'#B14D41'},{value:1,color:'#C4BA9E'}];
-export function ChipPile({amount,small=false,organized=false}:{amount:number,small?:boolean,organized?:boolean}){
- let left=Math.max(0,Math.floor(amount));const piles=DENOMS.map(d=>{const count=Math.floor(left/d.value);left%=d.value;return{...d,count}}).filter(d=>d.count).sort((a,b)=>b.value-a.value);
- const size=small?17:25;
+export function ChipPile({amount,small=false,organized=false,chipSize}:{amount:number,small?:boolean,organized?:boolean,chipSize?:number}){
+ const {chipSkin}=useAppearance(),look=CHIP_SKINS[chipSkin];
+ let left=Math.max(0,Math.floor(amount));const piles=DENOMS.map((base,index)=>{const d={...base,color:look.colors[index]};const count=Math.floor(left/d.value);left%=d.value;return{...d,count}}).filter(d=>d.count).sort((a,b)=>b.value-a.value);
+ const size=chipSize??(small?17:25);
  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{flexDirection:'row',alignItems:'flex-end',gap:organized?5:small?3:4,minHeight:size}}>{piles.slice(0,organized?5:small?3:5).map(d=>{
   const layers=Math.min(d.count,4),rise=small?2:3,stackHeight=size+(organized?3:layers-1)*rise;
   return <View key={d.value} style={{alignItems:'center'}}><View style={{width:size,height:stackHeight}}>
-   {Array.from({length:layers},(_,i)=><View key={i} style={{position:'absolute',bottom:i*rise,width:size,height:size,borderRadius:size/2,backgroundColor:d.color,borderWidth:1,borderColor:'#E7DABB',boxShadow:'0 1px 2px #00000060',overflow:'hidden'}}>
-    {[0,60,120].map(angle=><View key={angle} style={{position:'absolute',left:0,top:size*.4,width:size,height:size*.17,backgroundColor:'#F0E6CE',transform:[{rotate:`${angle}deg`}]}}/>)}
-    <View style={{position:'absolute',left:size*.18,top:size*.18,width:size*.58,height:size*.58,borderRadius:size,backgroundColor:d.color,borderWidth:1,borderColor:'#D7C9A5',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:small?5:7,lineHeight:small?7:9,color:'#FFF5DA',fontWeight:'800'}}>{d.value>=1000?'1K':d.value}</Text></View>
+   {Array.from({length:layers},(_,i)=><View key={i} style={{position:'absolute',bottom:i*rise,width:size,height:size,borderRadius:size/2,backgroundColor:d.color,borderWidth:1,borderColor:look.edge,boxShadow:'0 1px 2px #00000060',overflow:'hidden'}}>
+    {(chipSkin==='classic'?[0,60,120]:[0,45,90,135]).map(angle=><View key={angle} style={{position:'absolute',left:0,top:size*.4,width:size,height:size*.17,backgroundColor:look.stripe,transform:[{rotate:`${angle}deg`}]}}/>)}
+    <View style={{position:'absolute',left:size*.18,top:size*.18,width:size*.58,height:size*.58,borderRadius:size,backgroundColor:chipSkin==='ceramic'?'#FFFDF5':d.color,borderWidth:1,borderColor:look.edge,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:Math.round(size*.28),lineHeight:Math.round(size*.38),color:chipSkin==='ceramic'?d.color:chipSkin==='gilded'?'#E9CD86':'#FFF5DA',fontWeight:'800'}}>{d.value>=1000?'1K':d.value}</Text></View>
+    {chipSkin!=='classic'&&<View style={{position:'absolute',inset:size*.09,borderWidth:1,borderColor:chipSkin==='gilded'?look.edge:'#FFFDF5',borderRadius:size,opacity:.8}}/>}
    </View>)}
   </View>{organized&&<Text style={{color:'#E8D6A9',fontSize:small?8:10,fontWeight:'700',marginTop:3}}>{d.value>=1000?'1K':d.value}</Text>}</View>;
  })}</View>;
