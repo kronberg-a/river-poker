@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deckCapacity,deckThickness,remainingStock,thinkingMs} from './sessionTiming.ts';
+import {createGame} from './engine.ts';
+import {deal} from './blackjack.ts';
+import {casinoDeal} from './casino.ts';
+import {sekaDeal} from './seka.ts';
+import {trickDeal,trickBid,playTrick} from './tricks.ts';
+test('visible draw piles follow the actual packs, shoes and talon transfers',()=>{
+ const poker=createGame({variant:'holdem',bots:3,difficulty:'easy',startingChips:1000});assert.equal(remainingStock('holdem',poker),44);
+ const bj=deal(1000,20);assert.equal(remainingStock('blackjack',bj),308);
+ const baccarat=casinoDeal('baccarat',1000,20);assert.ok([410,411,412].includes(remainingStock('baccarat',baccarat)));
+ assert.equal(remainingStock('paigow',casinoDeal('paigow',1000,20)),39);
+ assert.equal(remainingStock('seka',sekaDeal([1000,1000,1000])),27);
+ const pref=trickDeal('preferans');assert.equal(remainingStock('preferans',pref),2);trickBid(pref,30);trickBid(pref,null);trickBid(pref,null);assert.equal(remainingStock('preferans',pref),0);
+ const thousand=trickDeal('thousand');assert.equal(remainingStock('thousand',thousand),3);
+ assert.equal(remainingStock('kozel',trickDeal('kozel')),0);
+ const bura=trickDeal('bura');assert.equal(remainingStock('bura',bura),30);playTrick(bura,[0]);playTrick(bura,[0]);assert.equal(remainingStock('bura',bura),28);
+});
+test('stack thickness scales per physical card, and thinking remains bounded',()=>{assert.equal(deckThickness(0),0);assert.equal(deckThickness(104),deckThickness(52)*2);assert.equal(deckThickness(416),deckThickness(52)*8);assert.equal(deckCapacity('shortdeck'),36);for(const pressure of [true,false])for(let i=0;i<100;i++){const delay=thinkingMs(pressure);assert.ok(delay>=1150&&delay<3500);}});

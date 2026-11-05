@@ -1,9 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,Easing,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Animated,Easing,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import YourCards,{type TableHandPlay} from './YourCards';
 import TapCards from './TapCards';
 import AvatarArm from './AvatarArms';
 import {useAppearance,CHIP_SKINS} from './Appearance';
+import {useReducedMotion,type DealFlight} from './SessionMotion';
+import {deckCapacity,type SessionPhase} from './sessionTiming';
+import DrawDeck from './DrawDeck';
 import {cardText,type Card,type Game,type Player} from './engine';
 
 const PEOPLE=[
@@ -15,22 +18,18 @@ const PEOPLE=[
  {skin:'#EFD0B4',hair:'#97958B',shirt:'#687F72',long:false},
 ];
 
-function useReducedMotion(){
- const [reduced,setReduced]=useState(true);
- useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduced(v)});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);return()=>{live=false;sub.remove()}},[]);
- return reduced;
-}
-
 /** Layered vector-like figures: all movement stays on transform/opacity. */
 function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}:{id:number,active:boolean,folded:boolean,gesture:string,scale?:number,reduced:boolean,facing?:'left'|'right'|'front'|'back',gaze?:number}){
  const frontal=facing==='front',back=facing==='back';
- const look=PEOPLE[id%PEOPLE.length],head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current;
+ const look=PEOPLE[id%PEOPLE.length],head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current,ponder=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{if(reduced){ponder.setValue(0);return;}if(!active||folded){Animated.timing(ponder,{toValue:0,duration:650,useNativeDriver:Platform.OS!=='web'}).start();return;}const a=Animated.loop(Animated.sequence([Animated.delay(180+id*70),Animated.timing(ponder,{toValue:1,duration:1100,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.delay(350),Animated.timing(ponder,{toValue:0,duration:1350,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]));a.start();return()=>a.stop()},[active,folded,reduced,ponder,id]);
+ const armMotion=Animated.add(hand,Animated.multiply(ponder,.11)).interpolate({inputRange:[0,1],outputRange:[0,1],extrapolate:'clamp'});
  const previousGesture=useRef(gesture);
  useEffect(()=>{
   if(reduced){head.stopAnimation();head.setValue(0);return;}
   if(!active||folded)return;
   head.stopAnimation();
-  Animated.sequence([Animated.timing(head,{toValue:1,duration:230,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:380,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]).start();
+  Animated.sequence([Animated.timing(head,{toValue:1,duration:650,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.timing(head,{toValue:0,duration:800,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]).start();
  },[active,reduced,folded,head]);
  useEffect(()=>{
   const previous=previousGesture.current;previousGesture.current=gesture;
@@ -40,7 +39,7 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
   const reach=Number(next[0])>Number(old[0])?1:folded&&old[1]==='false'?.18:next[2]!==old[2]?.2:0;
   if(!reach)return;
   hand.stopAnimation();
-  Animated.sequence([Animated.timing(hand,{toValue:reach,duration:300,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.delay(100),Animated.timing(hand,{toValue:0,duration:420,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]).start();
+  Animated.sequence([Animated.timing(hand,{toValue:reach,duration:550,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.delay(200),Animated.timing(hand,{toValue:0,duration:420,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]).start();
  },[gesture,reduced,folded,hand]);
  useEffect(()=>()=>{head.stopAnimation();hand.stopAnimation()},[head,hand]);
  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:84*scale,height:88*scale,opacity:folded?.8:1}}><View style={{width:84,height:88,position:'absolute',left:(84*scale-84)/2,top:(88*scale-88)/2,transform:[{scale},{scaleX:facing==='left'?-1:1}]}}>
@@ -48,7 +47,7 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  {look.long&&<View style={{position:'absolute',left:27,top:12,width:28,height:42,borderRadius:15,backgroundColor:look.hair}}/>}
  <View style={[a.torso,{backgroundColor:look.shirt}]}/>
  <View style={[a.neck,{backgroundColor:look.skin}]}/>
- <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:head.interpolate({inputRange:[0,1],outputRange:folded?['2deg','2deg']:back?['0deg','-1deg']:['0deg','1deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,.8]})}]}}>
+ <Animated.View style={{position:'absolute',left:23,top:8,width:40,height:40,transform:[{rotate:Animated.add(head,ponder).interpolate({inputRange:[0,1,2],outputRange:folded?['2deg','2deg','2deg']:back?['0deg','-1deg','0deg']:['0deg','2deg','-1deg']})},{translateY:head.interpolate({inputRange:[0,1],outputRange:[0,.8]})}]}}>
  {frontal||back?<>
  <View style={{position:'absolute',left:7,top:17,width:28,height:9,borderRadius:5,backgroundColor:look.skin}}/>
  <View style={[a.face,{left:10,backgroundColor:look.skin}]}/>
@@ -57,8 +56,8 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  {frontal&&<><View style={[a.eye,{left:16+gaze,top:21}]}/><View style={[a.eye,{left:27+gaze,top:21}]}/><View style={{position:'absolute',left:22+gaze,top:24,width:3,height:4,borderRadius:2,backgroundColor:'#624533',opacity:.35}}/><View style={{position:'absolute',left:20,top:31,width:7,height:1,borderRadius:1,backgroundColor:'#634233',opacity:.5}}/></>}
  </>:<><View style={[a.face,{backgroundColor:look.skin}]}/><View style={[a.nose,{backgroundColor:look.skin}]}/><View style={[a.ear,{backgroundColor:look.skin}]}/><View style={[a.hair,{backgroundColor:look.hair,borderBottomRightRadius:look.long?4:14}]}/><View style={{position:'absolute',left:8,top:10,width:8,height:19,borderRadius:4,backgroundColor:look.hair}}/><View style={a.eye}/></>}
  </Animated.View>
- {frontal&&<AvatarArm shoulder={{x:30,y:48}} rest={{x:36,y:76}} reach={{x:36,y:76}} bend={1} motion={hand} skin={look.skin} shirt={look.shirt} far/>}
- <AvatarArm shoulder={frontal?{x:54,y:48}:{x:48,y:47}} rest={frontal?{x:48,y:76}:{x:61,y:71}} reach={frontal?{x:54,y:83}:{x:78,y:67}} bend={frontal?-1:1} motion={hand} skin={look.skin} shirt={look.shirt}/>
+ {frontal&&<AvatarArm shoulder={{x:30,y:48}} rest={{x:36,y:76}} reach={{x:36,y:76}} bend={1} motion={armMotion} skin={look.skin} shirt={look.shirt} far/>}
+ <AvatarArm shoulder={frontal?{x:54,y:48}:{x:48,y:47}} rest={frontal?{x:48,y:76}:{x:61,y:71}} reach={frontal?{x:54,y:83}:{x:78,y:67}} bend={frontal?-1:1} motion={armMotion} skin={look.skin} shirt={look.shirt}/>
  </View></View>;
 }
 
@@ -95,7 +94,14 @@ const positions=(n:number)=>{
  return[{x:14,y:43},{x:22,y:2},{x:50,y:0},{x:78,y:2},{x:86,y:43}];
 };
 
-function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,large,handNumber,house=false}:{player:Player,active:boolean,dealer:boolean,done:boolean,x:number,y:number,sceneWidth:number,sceneHeight:number,reduced:boolean,bb:boolean,large:boolean,handNumber:number,house?:boolean}){
+function ThoughtBubble({name}:{name:string}){
+ const [text,setText]=useState('Thinking…'),pulse=useRef(new Animated.Value(.55)).current,reduced=useReducedMotion();
+ useEffect(()=>{const a=setTimeout(()=>setText('Considering…'),1350),b=setTimeout(()=>setText('One moment…'),2300);return()=>{clearTimeout(a);clearTimeout(b)}},[]);
+ useEffect(()=>{if(reduced)return;const a=Animated.loop(Animated.sequence([Animated.timing(pulse,{toValue:1,duration:850,useNativeDriver:Platform.OS!=='web'}),Animated.timing(pulse,{toValue:.55,duration:850,useNativeDriver:Platform.OS!=='web'})]));a.start();return()=>a.stop()},[pulse,reduced]);
+ return <Animated.View accessibilityLabel={`${name}: ${text}`} style={{position:'absolute',top:-9,right:-12,zIndex:7,backgroundColor:'#142D24',borderWidth:1,borderColor:'#A08E5C',borderRadius:12,paddingHorizontal:7,paddingVertical:4,opacity:reduced?1:pulse}}><Text style={{fontSize:8,color:'#F0DDA6',fontWeight:'600'}}>{text}</Text></Animated.View>;
+}
+
+function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,large,handNumber,house=false,flight}:{player:Player,active:boolean,dealer:boolean,done:boolean,x:number,y:number,sceneWidth:number,sceneHeight:number,reduced:boolean,bb:boolean,large:boolean,handNumber:number,house?:boolean,flight?:DealFlight}){
  const [cardsExpanded,setCardsExpanded]=useState(false);
  const fly=useRef(new Animated.Value(1)).current;const prev=useRef(player.bet);const previousHand=useRef(handNumber);
  useEffect(()=>{
@@ -110,28 +116,38 @@ function Seat({player,active,dealer,done,x,y,sceneWidth,sceneHeight,reduced,bb,l
  const width=large?134:91,scale=large?.95:.65;
  const show=done&&!player.folded,exposed=player.exposed;
  return <View style={{position:'absolute',left:`${x}%`,top:`${y}%`,width,marginLeft:-width/2,alignItems:'center',zIndex:cardsExpanded?20:5}}>
+ {active&&<ThoughtBubble name={player.name}/>}
  <View style={[t.avatarGlow,active&&{borderColor:'#EAC26A',backgroundColor:'#E2C98922'},large&&{width:86,height:86}]}><Person id={player.id} facing={y<15?'front':x<50?'right':'left'} gaze={x<40?2:x>60?-2:0} active={active} folded={player.folded} gesture={`${player.bet}:${player.folded}:${player.cards.length}`} scale={scale} reduced={reduced}/></View>
  <View style={[t.nameplate,active&&{borderColor:'#E9C574'},large&&{paddingHorizontal:12}]}><Text numberOfLines={1} style={[t.seatName,large&&{fontSize:13}]}>{player.name}{dealer?'  D':''}</Text>{!house&&<Text accessibilityLabel={`${player.name} has ${player.stack} chips`} style={[t.chipAmount,large&&{fontSize:15}]}>{player.stack.toLocaleString()}<Text style={{fontSize:8,color:'#BFCBBE'}}> chips</Text></Text>}{house&&<Text style={t.bb}>DEALER BOT</Text>}{bb&&<Text style={t.bb}>{Number((player.stack/20).toFixed(1))} BB</Text>}</View>
  {!house&&<View style={{alignItems:'center',marginTop:3}}><ChipPile amount={player.stack} small={!large}/></View>}
- {!player.folded&&<TapCards cards={player.cards.slice(0,!show&&!exposed.length&&player.cards.length>7?3:undefined).map((card,i)=>({card,hidden:!show&&!exposed.includes(i)}))} label={`${player.name}'s cards`} resetKey={handNumber} scale={large?1:.7} availableWidth={Math.min(280,sceneWidth-24)} anchor={x<30?'left':x>70?'right':'center'} onExpandedChange={setCardsExpanded}/>}
+ {!player.folded&&<TapCards cards={player.cards.slice(0,!show&&!exposed.length&&player.cards.length>7?3:undefined).map((card,i)=>({card,hidden:!show&&!exposed.includes(i)}))} label={`${player.name}'s cards`} resetKey={handNumber} scale={large?1:.7} availableWidth={Math.min(280,sceneWidth-24)} anchor={x<30?'left':x>70?'right':'center'} onExpandedChange={setCardsExpanded} flight={flight}/>}
  {player.cards.length>7&&!show&&!exposed.length&&<Text style={t.bb}>{player.cards.length} cards</Text>}
  {player.folded?<Text style={t.folded}>FOLDED</Text>:player.allIn?<Text style={t.betAmount}>ALL IN</Text>:player.bet>0?<Animated.View style={{flexDirection:'row',alignItems:'center',gap:3,marginTop:2,transform:[{scale:fly.interpolate({inputRange:[0,.45,1],outputRange:[1,1.08,1]})}]}}><ChipPile amount={player.bet} small/><Text accessibilityLabel={`${player.name} bet ${player.bet} chips`} style={t.betAmount}>{player.bet.toLocaleString()}</Text></Animated.View>:null}
  </View>;
 }
 
-export default function TableScene({game,bb,discards,onDiscards,canDraw,scene,handPlay}:{game:Game,bb:boolean,discards:number[],onDiscards:(cards:number[])=>void,canDraw:boolean,handPlay?:TableHandPlay,scene?:{hideCounter?:boolean,counterLabel?:string,counterText?:string,centerMessage?:string,hidePotChips?:boolean,houseSeat?:number}}){
+export default function TableScene({game,bb,discards,onDiscards,canDraw,scene,handPlay}:{game:Game,bb:boolean,discards:number[],onDiscards:(cards:number[])=>void,canDraw:boolean,handPlay?:TableHandPlay,scene?:{hideCounter?:boolean,counterLabel?:string,counterText?:string,centerMessage?:string,hidePotChips?:boolean,houseSeat?:number,phase?:SessionPhase,opening?:boolean,stockCount?:number,stockTotal?:number,boardSeats?:number[],dealFromSeat?:number}}){
  const {width,height}=useWindowDimensions(),large=width>=760,reduced=useReducedMotion();
  const sceneWidth=Math.min(large?980:width-28,1120),sceneHeight=large?540:Math.min(450,Math.max(370,height*.49));
  const [communityExpanded,setCommunityExpanded]=useState(false);
  const places=positions(game.players.length-1),you=game.players[0],done=!!game.result;
+ const deckX=sceneWidth*.32,deckY=sceneHeight*.27,phase=scene?.phase,moving=!!phase&&phase!=='thinking';
+ const total=scene?.stockTotal??deckCapacity(game.settings.variant),stock=scene?.stockCount??game.deck.length;
+ const seatPoint=(id:number)=>id===0?{x:sceneWidth/2,y:sceneHeight-87}:{x:places[id-1].x/100*sceneWidth,y:places[id-1].y/100*sceneHeight+(large?157:125)};
+ const flight=(id:number):DealFlight=>({x:(scene?.dealFromSeat!==undefined?seatPoint(scene.dealFromSeat).x:deckX+15)-seatPoint(id).x,y:(scene?.dealFromSeat!==undefined?seatPoint(scene.dealFromSeat).y:deckY+20)-seatPoint(id).y,seat:id,stride:game.players.length,round:game.handNumber,opening:!!scene?.opening,enabled:moving});
+ const collection=useRef(new Animated.Value(1)).current;
+ useEffect(()=>{collection.setValue(1);if(phase!=='collecting'||reduced)return;const a=Animated.sequence([Animated.delay(1050),Animated.timing(collection,{toValue:0,duration:350,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]);a.start();return()=>a.stop()},[phase,reduced,collection]);
+ const centerY=sceneHeight*(handPlay?.active?(large?.36:.40):(large?.43:.49))+40;
+ const boardFlight:DealFlight={x:deckX+15-sceneWidth/2,y:deckY+20-centerY,seat:0,stride:1,round:game.handNumber,opening:false,enabled:moving,sources:scene?.boardSeats?.map(id=>({x:seatPoint(id).x-sceneWidth/2,y:seatPoint(id).y-centerY}))};
  return <View style={[t.room,{height:sceneHeight,width:'100%'}]}>
  <View pointerEvents="none" style={[t.floorLine,{left:'10%',transform:[{rotate:'-22deg'}]}]}/><View pointerEvents="none" style={[t.floorLine,{right:'10%',transform:[{rotate:'22deg'}]}]}/>
  <View style={[t.rail,{left:large?'9%':'4%',right:large?'9%':'4%',top:'19%',bottom:'12%',borderRadius:large?220:145,borderWidth:large?16:11}]}><View style={[t.felt,{borderRadius:large?200:130}]}><View style={t.innerLine}/><Text style={t.feltBrand}>RIVER  ♠  CLUB</Text></View></View>
  {!scene?.hideCounter&&<View pointerEvents="none" style={{position:'absolute',right:10,top:10,zIndex:60,backgroundColor:'#182A23',paddingHorizontal:12,paddingVertical:8,borderRadius:10,borderWidth:1,borderColor:'#69836B'}}><View><Text style={t.potLabel}>{scene?.counterLabel??(done?'POT AWARDED':'IN THE POT')}</Text><Text accessibilityLabel={`Pot ${game.pot} chips`} style={[t.potAmount,large&&{fontSize:27}]}>{scene?.counterText??game.pot.toLocaleString()} {!scene?.counterText&&<Text style={{fontSize:10}}>chips</Text>}</Text>{bb&&<Text style={t.bb}>{Number((game.pot/20).toFixed(1))} BB</Text>}</View></View>}
- {game.players.slice(1).map((p,i)=><Seat key={p.id} player={p} active={game.turn===p.id&&!done} dealer={game.dealer===p.id} done={done} {...places[i]} sceneWidth={sceneWidth} sceneHeight={sceneHeight} reduced={reduced} bb={bb} large={large} handNumber={game.handNumber} house={scene?.houseSeat===p.id}/>)}
- <View style={[t.community,{top:handPlay?.active?(large?'36%':'40%'):(large?'43%':'49%'),left:large?'28%':'21%',right:large?'28%':'21%',zIndex:communityExpanded?25:2}]}><View style={{flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}>{!scene?.hidePotChips&&<ChipPile amount={game.pot} small={!large} organized/>}</View><View style={{flexDirection:'row',gap:large?6:4,marginTop:9,justifyContent:'center'}}>{game.board.length?<TapCards cards={game.board.map(card=>({card}))} label="community cards" resetKey={game.handNumber} scale={large?1.8:1.2} availableWidth={sceneWidth-24} onExpandedChange={setCommunityExpanded}/> :<Text style={t.awaiting}>{scene?.centerMessage??(['stud','razz','stud8'].includes(game.gameType)?'Seven cards. Your best five.':game.gameType==='draw'?'Read the table. Make your draw.':'The next card changes everything.')}</Text>}</View></View>
+ <View pointerEvents="none" style={{position:'absolute',left:deckX,top:deckY,zIndex:3}}><DrawDeck count={stock} total={total} round={game.handNumber} opening={!!scene?.opening} dealt={game.players.reduce((n,p)=>n+p.cards.length,0)} large={large}/></View>
+ {game.players.slice(1).map((p,i)=><Seat key={p.id} player={p} active={game.turn===p.id&&!done&&(phase===undefined||phase==='thinking')} dealer={game.dealer===p.id} done={done} {...places[i]} sceneWidth={sceneWidth} sceneHeight={sceneHeight} reduced={reduced} bb={bb} large={large} handNumber={game.handNumber} house={scene?.houseSeat===p.id} flight={flight(p.id)}/>)}
+ <View style={[t.community,{top:handPlay?.active?(large?'36%':'40%'):(large?'43%':'49%'),left:large?'28%':'21%',right:large?'28%':'21%',zIndex:communityExpanded?25:2}]}><View style={{flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}>{!scene?.hidePotChips&&<ChipPile amount={game.pot} small={!large} organized/>}</View><Animated.View style={{flexDirection:'row',gap:large?6:4,marginTop:9,justifyContent:'center',opacity:collection,transform:[{translateY:collection.interpolate({inputRange:[0,1],outputRange:[-14,0]})}]}}>{game.board.length?<TapCards cards={game.board.map(card=>({card}))} label="community cards" resetKey={game.handNumber} scale={large?1.8:1.2} availableWidth={sceneWidth-24} onExpandedChange={setCommunityExpanded} flight={boardFlight}/> :<Text style={t.awaiting}>{scene?.centerMessage??(['stud','razz','stud8'].includes(game.gameType)?'Seven cards. Your best five.':game.gameType==='draw'?'Read the table. Make your draw.':'The next card changes everything.')}</Text>}</Animated.View></View>
  <View style={[t.youSeat,{bottom:large?4:1,width:large?420:Math.min(width-64,340),marginLeft:large?-210:-Math.min(width-64,340)/2}]}>
- <YourCards player={you} handNumber={game.handNumber} discards={discards} onDiscards={onDiscards} canDraw={canDraw} large={large} playMode={handPlay}/>
+ <YourCards player={you} handNumber={game.handNumber} discards={discards} onDiscards={onDiscards} canDraw={canDraw} large={large} playMode={handPlay} flight={flight(0)}/>
  <View style={[t.youLabel,{marginTop:2,paddingVertical:4},game.turn===0&&!done&&{borderColor:'#EAC26A'}]}><View><Text style={t.seatName}>YOU{game.dealer===0?'  ·  D':''}</Text><Text accessibilityLabel={`You have ${you.stack} chips`} style={t.chipAmount}>{you.stack.toLocaleString()} <Text style={{fontSize:9}}>chips</Text></Text>{bb&&<Text style={t.bb}>{Number((you.stack/20).toFixed(1))} BB</Text>}</View><ChipPile amount={you.stack}/></View>{you.bet>0&&!done&&<Text style={t.yourBet}>Your bet  {you.bet.toLocaleString()} chips</Text>}
  </View>
  <View style={t.motionControl}><Text style={{fontSize:8,color:'#84988D'}}>{reduced?'REDUCED MOTION':'LIVE TABLE'}</Text><View style={{width:4,height:4,borderRadius:3,backgroundColor:'#9BB995'}}/></View>

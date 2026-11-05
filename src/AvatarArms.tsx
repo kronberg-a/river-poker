@@ -13,7 +13,7 @@ function pose(shoulder:Point,target:Point,bend:number){
 }
 
 /** Two fixed-length bones keep the elbow and wrist connected throughout a reach. */
-export default function AvatarArm({shoulder,rest,reach,bend,motion,skin,shirt,far=false}:{shoulder:Point,rest:Point,reach:Point,bend:number,motion:Animated.Value,skin:string,shirt:string,far?:boolean}){
+export default function AvatarArm({shoulder,rest,reach,bend,motion,skin,shirt,far=false}:{shoulder:Point,rest:Point,reach:Point,bend:number,motion:Animated.AnimatedInterpolation<number>,skin:string,shirt:string,far?:boolean}){
  const frames=steps.map(t=>pose(shoulder,{x:rest.x+(reach.x-rest.x)*t,y:rest.y+(reach.y-rest.y)*t},bend));
  const interpolate=(values:number[])=>motion.interpolate({inputRange:steps,outputRange:values});
  return <View pointerEvents="none" style={{position:'absolute',left:0,top:0,width:84,height:88}}>
@@ -22,3 +22,4 @@ export default function AvatarArm({shoulder,rest,reach,bend,motion,skin,shirt,fa
  <Animated.View style={{position:'absolute',left:0,top:0,width:12,height:9,borderRadius:5,backgroundColor:skin,transform:[{translateX:interpolate(frames.map(f=>f.hand.x-6))},{translateY:interpolate(frames.map(f=>f.hand.y-4.5))},{rotate:motion.interpolate({inputRange:steps,outputRange:frames.map(f=>`${f.foreAngle}deg`)})}]}}/>
  </View>;
 }
+

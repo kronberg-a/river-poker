@@ -91,3 +91,6 @@ During single-card trick play (1000, Preferans and partnership Kozel), the on-ta
 
 
 The Skins tab offers Classic, Royal Court and Midnight decks plus Club, Ceramic and Gilded chip sets. Royal Court and Midnight include code-native king, queen and jack portraits. Card faces, backs, card-selection controls and denomination chips share the selected skins in all games. Preferences persist separately from statistics under river-appearance-v1.
+
+
+Sessions use varied thinking pauses, small head/hand movements, staggered card arrivals from a visible draw pile, card reveals, eased hand enlargement, and a short collection pause after each trick. Draw-pile thickness is linear in the physical card count (including 312/416-card shoes); an empty pile shows an outline and zero. Stock counters use live engine packs and reserve talon cards until taken. System reduced-motion settings disable motion. Presentation locks prevent duplicate actions during dealing or dealer/bot responses; completed results are recorded once after presentation.
