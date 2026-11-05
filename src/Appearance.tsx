@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
+import {BOT_SKINS,type BotSkin} from './botLooks';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const CARD_SKINS={
@@ -13,14 +14,15 @@ export const CHIP_SKINS={
 } as const;
 export type CardSkin=keyof typeof CARD_SKINS;
 export type ChipSkin=keyof typeof CHIP_SKINS;
-type Appearance={cardSkin:CardSkin,chipSkin:ChipSkin,setCardSkin:(s:CardSkin)=>void,setChipSkin:(s:ChipSkin)=>void};
-const Context=createContext<Appearance>({cardSkin:'classic',chipSkin:'classic',setCardSkin:()=>{},setChipSkin:()=>{}});
+type Appearance={botSkin:BotSkin,setBotSkin:(s:BotSkin)=>void,cardSkin:CardSkin,chipSkin:ChipSkin,setCardSkin:(s:CardSkin)=>void,setChipSkin:(s:ChipSkin)=>void};
+const Context=createContext<Appearance>({botSkin:'club',setBotSkin:()=>{},cardSkin:'classic',chipSkin:'classic',setCardSkin:()=>{},setChipSkin:()=>{}});
 export const useAppearance=()=>useContext(Context);
 export const useCardSkin=()=>CARD_SKINS[useAppearance().cardSkin];
 export function AppearanceProvider({children}:{children:React.ReactNode}){
+ const [botSkin,setBot]=useState<BotSkin>('club');
  const [cardSkin,setCard]=useState<CardSkin>('classic'),[chipSkin,setChip]=useState<ChipSkin>('classic'),[loaded,setLoaded]=useState(false);const edited=useRef(false);
- useEffect(()=>{let live=true;AsyncStorage.getItem('river-appearance-v1').then(raw=>{if(!live||edited.current||!raw)return;const value=JSON.parse(raw);if(Object.hasOwn(CARD_SKINS,value.cardSkin))setCard(value.cardSkin);if(Object.hasOwn(CHIP_SKINS,value.chipSkin))setChip(value.chipSkin)}).catch(()=>{}).finally(()=>{if(live)setLoaded(true)});return()=>{live=false}},[]);
- useEffect(()=>{if(loaded)AsyncStorage.setItem('river-appearance-v1',JSON.stringify({cardSkin,chipSkin})).catch(()=>{})},[cardSkin,chipSkin,loaded]);
- return <Context.Provider value={{cardSkin,chipSkin,setCardSkin:s=>{edited.current=true;setCard(s)},setChipSkin:s=>{edited.current=true;setChip(s)}}}>{children}</Context.Provider>;
+ useEffect(()=>{let live=true;AsyncStorage.getItem('river-appearance-v1').then(raw=>{if(!live||edited.current||!raw)return;const value=JSON.parse(raw);if(Object.hasOwn(BOT_SKINS,value.botSkin))setBot(value.botSkin);if(Object.hasOwn(CARD_SKINS,value.cardSkin))setCard(value.cardSkin);if(Object.hasOwn(CHIP_SKINS,value.chipSkin))setChip(value.chipSkin)}).catch(()=>{}).finally(()=>{if(live)setLoaded(true)});return()=>{live=false}},[]);
+ useEffect(()=>{if(loaded)AsyncStorage.setItem('river-appearance-v1',JSON.stringify({cardSkin,chipSkin,botSkin})).catch(()=>{})},[cardSkin,chipSkin,botSkin,loaded]);
+ return <Context.Provider value={{botSkin,setBotSkin:s=>{edited.current=true;setBot(s)},cardSkin,chipSkin,setCardSkin:s=>{edited.current=true;setCard(s)},setChipSkin:s=>{edited.current=true;setChip(s)}}}>{children}</Context.Provider>;
 }
 

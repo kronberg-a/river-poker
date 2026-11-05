@@ -94,3 +94,8 @@ The Skins tab offers Classic, Royal Court and Midnight decks plus Club, Ceramic 
 
 
 Sessions use varied thinking pauses, small head/hand movements, staggered card arrivals from a visible draw pile, card reveals, eased hand enlargement, and a short collection pause after each trick. Draw-pile thickness is linear in the physical card count (including 312/416-card shoes); an empty pile shows an outline and zero. Stock counters use live engine packs and reserve talon cards until taken. System reduced-motion settings disable motion. Presentation locks prevent duplicate actions during dealing or dealer/bot responses; completed results are recorded once after presentation.
+
+
+Bot appearances: Skins now offers Club regulars, Terrace and Evening (18 looks, including 12 new). The selected collection applies to every game's bots and dealer and is saved with card/chip preferences. Skin tone, natural hair, outfits, buns, glasses and beards vary while inward-facing poses and animations stay shared.
+
+Difficulty now has Easy, Medium, Hard, Expert and Master, with separate statistics. Poker equity sampling uses 10/32/72/144/240 trials, decreasing decision noise, with continued-action ranges at Hard and above. Expert/Master account for position, pot odds, short-stack bluff pressure and value sizing. Seka uses sampled showdown shares and pot odds; trick games track public plays and weigh partner safety, trump cost, marriage leads and likely remaining threats. Expert/Master are heuristics, not solved or guaranteed winning strategies. They never inspect opponents' private cards or the shuffled stock. Casino dealers continue to follow the documented fixed rules.

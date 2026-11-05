@@ -4,7 +4,7 @@ import {compare,createGame,act,botAction,legalActions,evaluateShort,type Card} f
 import {deck} from './clubCards.ts';
 import {casinoDeal,casinoPlay,bankerDraw,baccaratTotal,threeValue,paiValue,houseWay,validPai,ochkoTotal} from './casino.ts';
 import {sekaDeal,sekaAct,sekaBot,sekaScore} from './seka.ts';
-import {trickDeal,applyTrickBot,legalCards,playTrick,claimBura,settlement,trickBid,trickDiscard,setContract,whist,buraCovers,type TrickKind} from './tricks.ts';
+import {trickDeal,trickBot,applyTrickBot,legalCards,playTrick,claimBura,settlement,trickBid,trickDiscard,setContract,whist,buraCovers,type TrickKind} from './tricks.ts';
 const c=(r:number[],s:Card['suit']='♠'):Card[]=>r.map(rank=>({rank,suit:s}));
 const rig=(r:number[])=>c(r).reverse();
 test('Short Deck: flush outranks full house, ace-six wheel, 36-card bots finish',()=>{const opening=createGame({variant:'shortdeck',bots:1,difficulty:'easy',startingChips:1000});assert.equal(legalActions(opening).minRaiseTo,30);act(opening,{type:'raise',amount:30});assert.equal(legalActions(opening).minRaiseTo,50);assert.ok(compare(evaluateShort(c([14,12,10,8,6])),evaluateShort([...c([13,13,13]),...c([12,12],'♥')]))>0);assert.deepEqual(evaluateShort([...c([14,9,8]),...c([7,6],'♥')]),[4,9]);for(let n=0;n<8;n++){const g=createGame({variant:'shortdeck',bots:5,difficulty:'easy',startingChips:1000});assert.ok(g.deck.every(c=>c.rank>=6));let moves=0;while(!g.result&&moves++<200)act(g,g.turn===0?{type:'call'}:botAction(g));assert.ok(g.result);assert.equal(g.players.reduce((n,p)=>n+p.stack,0),6000)}});
@@ -20,3 +20,22 @@ test('Every trick game completes repeated legal bot deals; captured points and P
 test('1000 follows suit then trump, marriage requires prior trick, final contract limited',()=>{const g=trickDeal('thousand');g.stage='play';g.turn=0;g.trump='♥';g.trick=[{seat:2,cards:c([14])}];g.hands[0]=[...c([9]),...c([14],'♥')];assert.deepEqual(legalCards(g),[0]);g.hands[0]=[...c([9],'♦'),...c([14],'♥')];assert.deepEqual(legalCards(g),[1]);g.trick=[];g.hands[0]=c([12,13,9]);g.tricks[0]=1;playTrick(g,[0]);assert.equal(g.bonus[0],40);assert.equal(g.trump,'♠');g.stage='contract';g.bid=100;g.bidder=0;assert.throws(()=>setContract(g,200))});
 test('Preferans all-pass, misere, conceding contract and forced passout suits',()=>{let g=trickDeal('preferans');trickBid(g,null);trickBid(g,null);trickBid(g,null);assert.equal(g.contract,0);assert.equal(g.stage,'play');g.talon=[...c([14],'♥'),...c([14],'♦')];g.hands[g.first]=[...c([7]),...c([7],'♥')];assert.deepEqual(legalCards(g),[1]);g=trickDeal('preferans');trickBid(g,30);trickBid(g,null);trickBid(g,null);trickDiscard(g,[0,1]);setContract(g,30);whist(g,false);whist(g,false);assert.equal(g.pool[g.bidder],2);assert.ok(g.done);g=trickDeal('preferans');trickBid(g,99);trickBid(g,null);trickBid(g,null);trickDiscard(g,[0,1]);setContract(g,99);assert.equal(g.stage,'play');assert.equal(g.trump,null)});
 test('Kozel and Preferans sessions reach a match result; 1000 progresses across deals',()=>{const oldRandom=Math.random;let seed=8219;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);try{for(const kind of ['kozel','preferans','thousand'] as TrickKind[]){let previous;let ended=false;let deals=0;for(let round=1;round<=200;round++){const g=trickDeal(kind,round,previous,'hard');let actions=0;while(!g.done&&actions++<600)applyTrickBot(g);assert.ok(g.done,`${kind}: ${g.stage}`);deals++;if(g.matchDone){ended=true;break;}previous=g;}assert.ok(ended,`${kind} did not finish after ${deals} deals`);}}finally{Math.random=oldRandom}});
+
+ test('expert and master regional bots finish legal deals and remember public plays',()=>{
+  for(const difficulty of ['expert','master'] as const){
+   for(const kind of ['bura','kozel','thousand','preferans'] as TrickKind[]){
+    const g=trickDeal(kind,1,undefined,difficulty);let actions=0;
+    while(!g.done&&actions++<600)assert.doesNotThrow(()=>applyTrickBot(g));
+    assert.ok(g.done,kind);assert.ok(g.played.length<=36);assert.equal(new Set(g.played.map(c=>`${c.rank}${c.suit}`)).size,g.played.length);
+   }
+   const s=sekaDeal([1000,1000,1000],1,difficulty);let actions=0;while(!s.done&&actions++<300)sekaAct(s,sekaBot(s));assert.ok(s.done);assert.equal(s.stacks.reduce((n,b)=>n+b,0),3000);
+  }
+ });
+
+ test('strong trick bots feed a secure partner and ignore hidden holdings',()=>{
+  for(const difficulty of ['expert','master'] as const){
+   const g=trickDeal('kozel',1,undefined,difficulty);g.turn=3;g.trick=[{seat:0,cards:c([7],'♥')},{seat:1,cards:c([14],'♥')},{seat:2,cards:c([8],'♥')}];g.played=g.trick.flatMap(t=>t.cards);g.hands[3]=c([10,13],'♥');
+   const a=trickBot(g);assert.deepEqual(a.cards,[0]);
+   const copy=structuredClone(g);copy.hands[0]=c([14,14]);copy.hands[1]=c([7,8]);copy.deck.reverse();assert.deepEqual(trickBot(copy),a);
+  }
+ });

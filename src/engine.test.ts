@@ -45,5 +45,16 @@ test('draw bots keep made hands and pursue strong one-card draws',()=>{
  assert.deepEqual(chooseDiscards(c([6,7,8,9,14])),[4]);
 });
 test('improved bots produce legal actions across all difficulties',()=>{
- for(const difficulty of ['easy','medium','hard'] as const){const g=createGame({variant:'omaha',bots:2,difficulty,startingChips:500});for(let i=0;i<8&&!g.result;i++){const action=decideBot(g);assert.doesNotThrow(()=>act(g,action));}}
+ for(const difficulty of ['easy','medium','hard','expert','master'] as const){const g=createGame({variant:'omaha',bots:2,difficulty,startingChips:500});for(let i=0;i<8&&!g.result;i++){const action=decideBot(g);assert.doesNotThrow(()=>act(g,action));}}
 });
+
+ test('expert and master decisions use public information and conserve chips',()=>{
+  const seeded=()=>{let n=137;return()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296};
+  for(const difficulty of ['expert','master'] as const){
+   const g=createGame({variant:'holdem',bots:2,difficulty,startingChips:500});
+   const a=decideBot(g,seeded()),copy=structuredClone(g);copy.players.filter(p=>p.id!==copy.turn).forEach(p=>p.cards=p.cards.map((c,i)=>({rank:i?2:14,suit:i?'♣':'♦'})));copy.deck.reverse();
+   assert.deepEqual(decideBot(copy,seeded()),a);
+   for(let i=0;i<120&&!g.result;i++)act(g,decideBot(g,seeded()));
+   assert.ok(g.result);assert.equal(g.players.reduce((n,p)=>n+p.stack,0),1500);
+  }
+ });

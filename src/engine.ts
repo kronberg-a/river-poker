@@ -1,7 +1,7 @@
 import { decideBot } from './bots.ts';
 export type Variant = 'holdem'|'omaha'|'draw'|'stud'|'horse'|'shortdeck';
 export type GameType = 'holdem'|'omaha'|'draw'|'stud'|'omaha8'|'razz'|'stud8'|'shortdeck';
-export type Difficulty = 'easy'|'medium'|'hard';
+export type Difficulty = 'easy'|'medium'|'hard'|'expert'|'master';
 export type Card = { rank:number; suit:'♠'|'♥'|'♦'|'♣' };
 export type Settings = { variant:Variant; bots:number; difficulty:Difficulty; startingChips:number; carryChips?:boolean };
 export type Player = { id:number; name:string; human:boolean; stack:number; cards:Card[]; folded:boolean; allIn:boolean; bet:number; contributed:number; exposed:number[] };

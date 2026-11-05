@@ -6,22 +6,14 @@ import AvatarArm from './AvatarArms';
 import {useAppearance,CHIP_SKINS} from './Appearance';
 import {useReducedMotion,type DealFlight} from './SessionMotion';
 import {deckCapacity,type SessionPhase} from './sessionTiming';
+import {BOT_SKINS,type BotLook} from './botLooks';
 import DrawDeck from './DrawDeck';
 import {cardText,type Card,type Game,type Player} from './engine';
 
-const PEOPLE=[
- {skin:'#C58E65',hair:'#30251F',shirt:'#D4C5A5',long:false},
- {skin:'#754A37',hair:'#201D1B',shirt:'#B87A45',long:false},
- {skin:'#E3B99B',hair:'#6B3F29',shirt:'#8B9C91',long:true},
- {skin:'#B47C53',hair:'#B79961',shirt:'#E0D7BE',long:false},
- {skin:'#97644B',hair:'#35281F',shirt:'#A66B56',long:true},
- {skin:'#EFD0B4',hair:'#97958B',shirt:'#687F72',long:false},
-];
-
 /** Layered vector-like figures: all movement stays on transform/opacity. */
-function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}:{id:number,active:boolean,folded:boolean,gesture:string,scale?:number,reduced:boolean,facing?:'left'|'right'|'front'|'back',gaze?:number}){
+export function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}:{id:number,active:boolean,folded:boolean,gesture:string,scale?:number,reduced:boolean,facing?:'left'|'right'|'front'|'back',gaze?:number}){
  const frontal=facing==='front',back=facing==='back';
- const look=PEOPLE[id%PEOPLE.length],head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current,ponder=useRef(new Animated.Value(0)).current;
+ const {botSkin}=useAppearance();const people=BOT_SKINS[botSkin].people;const look:BotLook=people[id%people.length];const head=useRef(new Animated.Value(0)).current,hand=useRef(new Animated.Value(0)).current,ponder=useRef(new Animated.Value(0)).current;
  useEffect(()=>{if(reduced){ponder.setValue(0);return;}if(!active||folded){Animated.timing(ponder,{toValue:0,duration:650,useNativeDriver:Platform.OS!=='web'}).start();return;}const a=Animated.loop(Animated.sequence([Animated.delay(180+id*70),Animated.timing(ponder,{toValue:1,duration:1100,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'}),Animated.delay(350),Animated.timing(ponder,{toValue:0,duration:1350,easing:Easing.inOut(Easing.sin),useNativeDriver:Platform.OS!=='web'})]));a.start();return()=>a.stop()},[active,folded,reduced,ponder,id]);
  const armMotion=Animated.add(hand,Animated.multiply(ponder,.11)).interpolate({inputRange:[0,1],outputRange:[0,1],extrapolate:'clamp'});
  const previousGesture=useRef(gesture);
@@ -55,6 +47,9 @@ function Person({id,active,folded,gesture,scale=1,reduced,facing='right',gaze=0}
  {back&&look.long&&<View style={{position:'absolute',left:13,top:24,width:20,height:21,borderRadius:9,backgroundColor:look.hair}}/>}
  {frontal&&<><View style={[a.eye,{left:16+gaze,top:21}]}/><View style={[a.eye,{left:27+gaze,top:21}]}/><View style={{position:'absolute',left:22+gaze,top:24,width:3,height:4,borderRadius:2,backgroundColor:'#624533',opacity:.35}}/><View style={{position:'absolute',left:20,top:31,width:7,height:1,borderRadius:1,backgroundColor:'#634233',opacity:.5}}/></>}
  </>:<><View style={[a.face,{backgroundColor:look.skin}]}/><View style={[a.nose,{backgroundColor:look.skin}]}/><View style={[a.ear,{backgroundColor:look.skin}]}/><View style={[a.hair,{backgroundColor:look.hair,borderBottomRightRadius:look.long?4:14}]}/><View style={{position:'absolute',left:8,top:10,width:8,height:19,borderRadius:4,backgroundColor:look.hair}}/><View style={a.eye}/></>}
+ {look.bun&&<View style={{position:'absolute',left:back?14:5,top:-3,width:17,height:17,borderRadius:10,backgroundColor:look.hair}}/>}
+ {look.beard&&!back&&<View style={{position:'absolute',left:frontal?12:14,top:27,width:frontal?23:18,height:10,borderBottomLeftRadius:10,borderBottomRightRadius:10,backgroundColor:look.hair,opacity:.8}}/>}
+ {look.glasses&&!back&&<View style={{position:'absolute',left:frontal?12:18,top:17,flexDirection:'row',alignItems:'center'}}><View style={{width:10,height:9,borderWidth:1.5,borderColor:'#352E27',borderRadius:3}}/><View style={{width:3,height:1,backgroundColor:'#352E27'}}/>{frontal&&<View style={{width:10,height:9,borderWidth:1.5,borderColor:'#352E27',borderRadius:3}}/>}</View>}
  </Animated.View>
  {frontal&&<AvatarArm shoulder={{x:30,y:48}} rest={{x:36,y:76}} reach={{x:36,y:76}} bend={1} motion={armMotion} skin={look.skin} shirt={look.shirt} far/>}
  <AvatarArm shoulder={frontal?{x:54,y:48}:{x:48,y:47}} rest={frontal?{x:48,y:76}:{x:61,y:71}} reach={frontal?{x:54,y:83}:{x:78,y:67}} bend={frontal?-1:1} motion={armMotion} skin={look.skin} shirt={look.shirt}/>

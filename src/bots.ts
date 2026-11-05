@@ -1,5 +1,13 @@
 import { evaluateFive, evaluateHigh, evaluateShort, evaluateLow, evaluateRazz, compare, legalActions, type Card, type Game, type Player, type Action, type Difficulty } from './engine.ts';
 
+export const BOT_PROFILES={
+ easy:{samples:10,noise:.36,rangeAttempts:0,bluff:.008},
+ medium:{samples:32,noise:.12,rangeAttempts:0,bluff:.025},
+ hard:{samples:72,noise:.045,rangeAttempts:3,bluff:.055},
+ expert:{samples:144,noise:.018,rangeAttempts:5,bluff:.065},
+ master:{samples:240,noise:.006,rangeAttempts:7,bluff:.075},
+} as const;
+
 /** Choose a draw from this hand alone. Never reads other players' private cards. */
 export function chooseDiscards(cards:Card[],difficulty:Difficulty='hard'):number[]{
  const value=evaluateFive(cards),counts=new Map<number,number>();cards.forEach(c=>counts.set(c.rank,(counts.get(c.rank)||0)+1));
@@ -43,7 +51,7 @@ export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials
  const known=[...p.cards,...g.board,...visible];const available:Card[]=[];
  for(const suit of ['♠','♥','♦','♣'] as const)for(let rank=g.gameType==='shortdeck'?6:2;rank<=14;rank++)if(!known.some(k=>k.rank===rank&&k.suit===suit))available.push({rank,suit});
  const stud=['stud','stud8','razz'].includes(g.gameType),omaha=['omaha','omaha8'].includes(g.gameType),opponents=g.players.filter(q=>q.id!==p.id&&!q.folded&&q.cards.length);
- const samples=trials??({easy:10,medium:32,hard:72}[g.settings.difficulty]);let equity=0;
+ const profile=BOT_PROFILES[g.settings.difficulty],samples=trials??profile.samples;let equity=0;
  for(let t=0;t<samples;t++){
   const deck=[...available];for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
   const take=()=>deck.pop()!;const mine=[...p.cards];while(stud&&mine.length<7)mine.push(take());
@@ -52,10 +60,12 @@ export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials
    const count=stud?7:omaha?4:g.gameType==='draw'?5:2;let cards=q.exposed.map(i=>q.cards[i]);
    // Continued-action ranges on hard: resample complete hidden holdings, without
    // consulting what this opponent was actually dealt. Rejected cards return.
-   for(let attempt=0;attempt<4;attempt++){
+   for(let attempt=0;attempt<=profile.rangeAttempts;attempt++){
     const drawn=Array.from({length:count-cards.length},take);const candidate=[...cards,...drawn];
     const pressure=q.contributed>20||q.bet>=40;
-    if(stud||g.gameType==='draw'||g.settings.difficulty!=='hard'||!pressure||rng()<rangeWeight(candidate,g.gameType)||attempt===3){cards=candidate;break;}
+    const weight=rangeWeight(candidate,g.gameType),commitment=q.contributed/Math.max(1,q.stack+q.contributed);
+    const acceptance=g.settings.difficulty==='master'?Math.pow(weight,1+Math.min(1.5,commitment*3)):weight;
+    if(stud||g.gameType==='draw'||!pressure||rng()<acceptance||attempt===profile.rangeAttempts){cards=candidate;break;}
     deck.push(...drawn);for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
    }
    hands.push(cards);
@@ -67,25 +77,27 @@ export function estimateEquity(g:Game,p:Player,rng:()=>number=Math.random,trials
  return equity/samples;
 }
 
-export function decideBot(g:Game):Action{
+export function decideBot(g:Game,rng:()=>number=Math.random):Action{
  const p=g.players[g.turn],difficulty=g.settings.difficulty;
  if(g.stage==='Draw')return{type:'draw',cards:chooseDiscards(p.cards,difficulty)};
- const l=legalActions(g),equity=estimateEquity(g,p),active=g.players.filter(q=>!q.folded&&q.cards.length),opponents=active.length-1;
+ const profile=BOT_PROFILES[difficulty],advanced=difficulty==='expert'||difficulty==='master';
+ const l=legalActions(g),equity=estimateEquity(g,p,rng),active=g.players.filter(q=>!q.folded&&q.cards.length),opponents=active.length-1;
  const cost=Math.min(l.toCall,p.stack),odds=cost/(g.pot+cost||1);
- const noise=(Math.random()-.5)*({easy:.36,medium:.12,hard:.045}[difficulty]);
+ const noise=(rng()-.5)*profile.noise;
  const strength=Math.max(0,Math.min(1,equity+noise));
  const late=g.board.length>=4||g.stage==='After draw'||g.street>=3;
  const position=active.filter(q=>!q.allIn).length>1&&g.pending[g.pending.length-1]===p.id;
  const smallCost=cost<=20&&cost<=p.stack*.04;
  const fair=1/active.length;
- const valueThreshold=Math.max(.48,fair+.23)+(l.toCall? .04:0);
+ const valueThreshold=Math.max(advanced&&position?.43:.48,fair+.23)+(l.toCall? .04:0);
  // Bluffs shrink in multiway pots and against big commitments, and stop when
  // there is no stack left to exert pressure. Easy plays more passively.
- const bluffChance=difficulty==='hard'?.055:difficulty==='medium'?.025:.008;
- const bluff=opponents<=2&&position&&!l.toCall&&p.stack>g.pot&&Math.random()<bluffChance;
+ const bluffChance=profile.bluff;
+ const contested=active.some(q=>q.id!==p.id&&(q.allIn||q.stack<=g.pot*.25));
+ const bluff=opponents<=2&&position&&!l.toCall&&p.stack>g.pot&&(!advanced||!contested&&(late||equity>fair*.65))&&rng()<bluffChance;
  const value=strength>valueThreshold;
  if(l.canRaise&&(value||bluff)){
-  const fraction=bluff?.48:strength>.82?.8:opponents>2?.65:.5;
+  const fraction=bluff?.48:strength>.82?.8:advanced&&position&&opponents===1?.38:opponents>2?.65:.5;
   let amount=g.limit?l.maxRaiseTo:Math.max(l.minRaiseTo,g.currentBet+Math.round((g.pot+cost)*fraction/10)*10);
   // Avoid an incidental tiny remaining stack when making a strong value bet.
   if(!g.limit&&strength>.82&&l.maxRaiseTo-amount<g.pot*.2)amount=l.maxRaiseTo;
@@ -93,7 +105,7 @@ export function decideBot(g:Game):Action{
   if(amount>=l.minRaiseTo||amount===p.bet+p.stack)return{type:'raise',amount};
  }
  if(!cost)return{type:'check'};
- const margin=difficulty==='easy'?-.04:difficulty==='medium'?.015:late?.015:.035;
+ const margin=difficulty==='easy'?-.04:difficulty==='medium'?.015:advanced?(late?0:position?.012:.035)+(opponents>2?.018:0):late?.015:.035;
  const implied=!late&&smallCost?.025:0;
  if(strength+implied>=odds+margin)return{type:'call'};
  return{type:'fold'};
