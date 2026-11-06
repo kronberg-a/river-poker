@@ -1,3 +1,4 @@
+import {SIDE_RULES} from './sideRules';
 import {EXTRA_RULES} from './extraRules';
 export type RulePage = {
   title: string;
@@ -12,6 +13,7 @@ const actions = { title: 'Your actions', text: 'Check passes the action when you
 const showdown = { title: 'Winning, ties & all-ins', text: 'If everyone else folds, the last player wins without showing. Otherwise compare five-card hands at showdown. Higher ranks win; compare the relevant ranks and then kickers in descending order. Suits never break a showdown tie. Identical best hands share the pot. An all-in player can win only the pot covered by their contribution; further wagers form side pots. No chips are charged as rake.' };
 
 export const RULES: Record<string, RulePage> = {
+  ...SIDE_RULES,
   blackjack: {
     title:'Blackjack',subtitle:'You against the dealer. Get closer to 21 without going over.',
     sections:[

@@ -1,8 +1,9 @@
+import type {SideKind} from './chiplessTypes';
 import type {Variant} from './engine';
 import type {CasinoKind} from './casino';
 import type {TrickKind} from './tricks';
 export type ExtraKind=CasinoKind|TrickKind|'seka';
-export type ClubKind=Variant|'blackjack'|ExtraKind;
+export type ClubKind=Variant|'blackjack'|ExtraKind|SideKind;
 export const EXTRA_MODES:{id:ExtraKind|'shortdeck',title:string,tag:string,desc:string,suit:string}[]=[
  {id:'seka',title:'Seka · Сека',tag:'THREE-CARD DUEL',desc:'Same-suit points, wagers and swara.',suit:'♣'},
  {id:'preferans',title:'Preferans · Преферанс',tag:'BID & TAKE TRICKS',desc:'Contracts, misere and closed whist.',suit:'♠'},

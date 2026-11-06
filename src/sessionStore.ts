@@ -4,7 +4,7 @@ import type {BotStyle} from './botPersonality';
 export type SessionConfig={startingChips:number,carry:boolean,bots:number,difficulty:Difficulty,ruleVariant:string,botStyle:BotStyle};
 export type TableSave={state:any,bank?:number,recorded?:number[],bet?:string,choice?:string,selected?:number[],discards?:number[]};
 export type SessionSnapshot={version:2,sessionId:string,kind:ClubKind,config:SessionConfig,data:TableSave,savedAt:string};
-const kinds=['holdem','omaha','draw','stud','horse','shortdeck','blackjack','seka','preferans','ochko','bura','kozel','thousand','stoss','baccarat','threecard','caribbean','paigow'];
+const kinds=['holdem','omaha','draw','stud','horse','shortdeck','blackjack','seka','preferans','ochko','bura','kozel','thousand','stoss','baccarat','threecard','caribbean','paigow','bridge','spades','hearts','gin','durak','canasta','cribbage','euchre','eights'];
 function finiteTree(value:any,depth=0):boolean{
  if(depth>35)return false;if(typeof value==='number')return Number.isFinite(value);
  if(!value||typeof value!=='object')return true;
@@ -21,7 +21,7 @@ export function decodeSession(raw:string|null):SessionSnapshot|null{
    if(!g.settings||g.settings.variant!==s.kind||!Array.isArray(g.players)||g.players.length<2||!g.players.every((p:any)=>Array.isArray(p.cards)&&Array.isArray(p.exposed)&&Number.isFinite(p.stack))||!Array.isArray(g.board)||!Array.isArray(g.deck)||!Array.isArray(g.pending)||!Array.isArray(g.acted)||!Array.isArray(g.lastActionBet)||!Number.isInteger(g.turn)||!Number.isInteger(g.handNumber)||g.handNumber<1||typeof g.stage!=='string')return null;
   }else if(s.kind==='blackjack'){
    if(!Array.isArray(g.shoe)||!Array.isArray(g.dealer)||!Array.isArray(g.hands)||!g.hands.length||!g.hands.every((h:any)=>Array.isArray(h.cards)&&Number.isFinite(h.bet))||!Number.isFinite(g.bank)||typeof g.finished!=='boolean'||!Number.isInteger(g.active))return null;
-  }else if(!Array.isArray(g.deck)||typeof g.done!=='boolean'||(!Array.isArray(g.hands)&&!Array.isArray(g.mine)))return null;
+  }else if(['bridge','spades','hearts','gin','durak','canasta','cribbage','euchre','eights'].includes(s.kind)){if(g.kind!==s.kind||!Array.isArray(g.stock)||!Array.isArray(g.hands)||!Array.isArray(g.scores)||typeof g.done!=='boolean'||!g.details)return null;}else if(!Array.isArray(g.deck)||typeof g.done!=='boolean'||(!Array.isArray(g.hands)&&!Array.isArray(g.mine)))return null;
   return s;
  }catch{return null;}
 }
